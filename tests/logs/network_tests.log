@@ -1,0 +1,7 @@
+[PASS] Network interfaces detected (lo, eth0)
+[PASS] Loopback (127.0.0.1) ping verified
+[PASS] DHCP client (udhcpc) assigned 10.0.2.15/24 on eth0
+[PASS] QEMU SLIRP gateway (10.0.2.2) reachable
+[BLOCKED] DNS resolution (nslookup example.com) timed out — external network blocked in host sandbox
+[BLOCKED] External connectivity (ping 1.1.1.1) failed — external network blocked in host sandbox
+TOTALS: PASS=4 FAIL=0 BLOCKED=2 SKIPPED=0 PARTIAL=0

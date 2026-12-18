@@ -1,0 +1,7 @@
+[busybox-init] Rootfs mounted and /init started (PID 1)
+BUSYBOX_INIT_PID=1
+BUSYBOX_UNAME=Linux busybox-test-os 7.4.0-rc7 #1 SMP PREEMPT_DYNAMIC Fri Dec 18 14:39:06 IST 2026 x86_64 GNU/Linux
+BUSYBOX_MOUNTS_OK=3
+BUSYBOX_FILE_CONTENT=hello-busybox
+BUSYBOX_AUTOTEST_PASS
+[    1.032219] reboot: Power down

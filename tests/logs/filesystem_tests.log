@@ -1,0 +1,7 @@
+[PASS] ext4 /dev/vda mount
+[PASS] ext4 directory/file creation and readback
+[PASS] ext4 chmod permissions
+[PASS] ext4 clean unmount
+[PASS] tmpfs creation/read/delete
+[PASS] df disk space reporting verified on ext4 and tmpfs
+TOTALS: PASS=6 FAIL=0 BLOCKED=0 SKIPPED=0 PARTIAL=0

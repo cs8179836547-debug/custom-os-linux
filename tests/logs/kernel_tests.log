@@ -1,0 +1,13 @@
+[PASS] bzImage exists and is a valid x86 boot executable (15M)
+[PASS] vmlinux is ELF64 x86-64 (58M)
+[PASS] vmlinux contains linked Rust core symbols
+[PASS] make LLVM=1 rustavailable succeeds
+[PASS] CONFIG_RUST=y enabled in .config
+[PASS] CONFIG_HAVE_RUST=y enabled in .config
+[PASS] CONFIG_RUST_IS_AVAILABLE=y enabled in .config
+[PASS] CONFIG_BLK_DEV_INITRD=y enabled in .config
+[PASS] CONFIG_EXT4_FS=y enabled in .config
+[PASS] CONFIG_VIRTIO=y enabled in .config
+[PASS] CONFIG_DEVTMPFS=y enabled in .config
+[PASS] Built 12 kernel modules (.ko)
+TOTALS: PASS=12 FAIL=0 BLOCKED=0 SKIPPED=0 PARTIAL=0

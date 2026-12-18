@@ -1,0 +1,6 @@
+[PASS] 64 MiB tmpfs memory allocation stress test passed
+[PASS] 20-worker CPU/process fork & termination test passed
+[PASS] Zero kernel panics/oops/bugs in guest dmesg
+[PASS] 3/3 repeated boot & clean shutdown cycles succeeded
+[SKIPPED] 30-minute continuous stability soak test not executed (set RUN_30MIN_STABILITY=1 to run 1800s soak)
+TOTALS: PASS=4 FAIL=0 BLOCKED=0 SKIPPED=1 PARTIAL=0

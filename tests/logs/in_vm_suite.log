@@ -1,0 +1,63 @@
+[custom-init] Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to custom-linux-os
+[custom-init] running test script: /etc/tests/in_vm_suite.sh
+[custom-init] started supervised child pid=69 (/bin/sh)
+=== IN_VM_SUITE_START ===
+PID1_COMM=init
+HOSTNAME=custom-linux-os
+UNAME=Linux custom-linux-os 7.4.0-rc7 #1 SMP PREEMPT_DYNAMIC Fri Dec 18 14:39:06 IST 2026 x86_64 GNU/Linux
+MOUNTS_BEGIN
+rootfs / rootfs rw,size=2003668k,nr_inodes=500917 0 0
+proc /proc proc rw,nosuid,nodev,noexec,relatime 0 0
+sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0
+devtmpfs /dev devtmpfs rw,nosuid,relatime,size=2003668k,nr_inodes=500917,mode=755 0 0
+tmpfs /tmp tmpfs rw,nosuid,nodev,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,relatime 0 0
+devpts /dev/pts devpts rw,nosuid,noexec,relatime,mode=600,ptmxmode=000 0 0
+MOUNTS_END
+[custom-init] reaped child pid=77 exit=Some(0) sig=None
+PROC_ZOMBIES=0
+HW_CPUS=2
+HW_MEM_TOTAL=4016204 kB
+HW_PCI_COUNT=7
+HW_PCI_LIST=0000:00:00.0 0000:00:01.0 0000:00:01.1 0000:00:01.3 0000:00:02.0 0000:00:03.0 0000:00:04.0 
+HW_VDA_EXISTS=yes
+HW_VDA_SECTORS=131072
+HW_ETH0_EXISTS=yes
+HW_SERIAL_DEV=yes
+HW_TTY0_DEV=yes
+HW_INPUT_DEVS=event0 event1 event2 input0 input1 input3 
+HW_INPUT_NAMES=Power Button;AT Translated Set 2 keyboard;ImExPS/2 Generic Explorer Mouse;
+HW_SOUND_CARDS=2
+FS_EXT4_MOUNT=PASS
+FS_EXT4_READ=rust-linux-fs-ok
+FS_EXT4_PERM=-rw-r-----
+FS_EXT4_DF=/dev/vda                 56.0M    160.0K     51.3M   0% /mnt
+FS_EXT4_UMOUNT=PASS
+FS_TMPFS_READ=tmpfs-ok
+df: /: can't find mount point
+FS_ROOT_DF=tmpfs                     1.9G         0      1.9G   0% /tmp;
+NET_LINKS=lo eth0 
+NET_LOOPBACK_PING=PASS
+NET_DHCP=PASS
+NET_ETH0_ADDR=10.0.2.15/24 
+NET_ROUTE=default via 10.0.2.2 dev eth0 ;10.0.2.0/24 dev eth0 scope link  src 10.0.2.15 ;
+NET_DNS_CONF=nameserver 10.0.2.3;
+NET_GW_PING=PASS
+NET_DNS_LOOKUP=FAIL
+;; connection timed out; no servers could be reached  
+NET_EXT_PING=FAIL
+STRESS_MEM_64M=67108864
+STRESS_FORK_20=PASS
+KERNEL_DMESG_PANICS=0
+=== IN_VM_SUITE_END ===
+[custom-init] primary pid=69 exited code=Some(0) sig=None
+[custom-init] test script finished with code=0
+[custom-init] powering off cleanly
+[   10.362696] reboot: Power down

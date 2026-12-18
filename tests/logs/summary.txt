@@ -1,0 +1,85 @@
+=== Custom-Linux-OS Full Test Runner (2026-12-18T15:04:32+05:30) ===
+
+--- Running kernel_tests.sh ---
+[PASS] bzImage exists and is a valid x86 boot executable (15M)
+[PASS] vmlinux is ELF64 x86-64 (58M)
+[PASS] vmlinux contains linked Rust core symbols
+[PASS] make LLVM=1 rustavailable succeeds
+[PASS] CONFIG_RUST=y enabled in .config
+[PASS] CONFIG_HAVE_RUST=y enabled in .config
+[PASS] CONFIG_RUST_IS_AVAILABLE=y enabled in .config
+[PASS] CONFIG_BLK_DEV_INITRD=y enabled in .config
+[PASS] CONFIG_EXT4_FS=y enabled in .config
+[PASS] CONFIG_VIRTIO=y enabled in .config
+[PASS] CONFIG_DEVTMPFS=y enabled in .config
+[PASS] Built 12 kernel modules (.ko)
+TOTALS: PASS=12 FAIL=0 BLOCKED=0 SKIPPED=0 PARTIAL=0
+[EXIT_CODE] kernel_tests.sh=0
+
+--- Running boot_tests.sh ---
+[PASS] Original grub.cfg syntax valid
+[PASS] Original custom-linux-os.iso readable by xorriso (28M)
+[PASS] Original ISO loads GRUB and boots Linux 7.4.0-rc7
+[PARTIAL] Original custom-linux-os.iso lacks rootfs/init (expected kernel-only prototype VFS panic)
+[PASS] Separate BusyBox test ISO boots /init, mounts rootfs, and powers off cleanly
+TOTALS: PASS=4 FAIL=0 BLOCKED=0 SKIPPED=0 PARTIAL=1
+[EXIT_CODE] boot_tests.sh=0
+
+--- Running rust_init_tests.sh ---
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[PASS] custom-init Cargo unit tests pass
+[PASS] custom-init binary is executable static-pie x86-64 (2.9M)
+[PASS] custom-init non-PID-1 safety guard verified
+[PASS] Rust custom-init starts as PID 1 inside QEMU
+[PASS] Interactive /bin/sh operational under Rust PID 1
+[PASS] PID 1 handled SIGTERM and performed clean poweroff
+[PASS] PID 1 child process reaping verified (0 zombies)
+TOTALS: PASS=7 FAIL=0 BLOCKED=0 SKIPPED=0 PARTIAL=0
+[EXIT_CODE] rust_init_tests.sh=0
+
+--- Running hardware_tests.sh ---
+[PASS] SMP CPU detection verified (2 vCPUs)
+[PASS] Memory detection verified (4016204 kB)
+[PASS] Virtio block disk (/dev/vda, 64 MiB) detected
+[PASS] Virtio network device (eth0) detected
+[PASS] Serial console (/dev/ttyS0) and VGA display (/dev/tty0) available
+[PASS] PCI bus enumeration verified (7 devices)
+[PASS] PS/2 keyboard and input subsystem initialized (Power Button;AT Translated Set 2 keyboard;ImExPS/2 Generic Explorer Mouse;)
+TOTALS: PASS=7 FAIL=0 BLOCKED=0 SKIPPED=0 PARTIAL=0
+[EXIT_CODE] hardware_tests.sh=0
+
+--- Running filesystem_tests.sh ---
+[PASS] ext4 /dev/vda mount
+[PASS] ext4 directory/file creation and readback
+[PASS] ext4 chmod permissions
+[PASS] ext4 clean unmount
+[PASS] tmpfs creation/read/delete
+[PASS] df disk space reporting verified on ext4 and tmpfs
+TOTALS: PASS=6 FAIL=0 BLOCKED=0 SKIPPED=0 PARTIAL=0
+[EXIT_CODE] filesystem_tests.sh=0
+
+--- Running network_tests.sh ---
+[PASS] Network interfaces detected (lo, eth0)
+[PASS] Loopback (127.0.0.1) ping verified
+[PASS] DHCP client (udhcpc) assigned 10.0.2.15/24 on eth0
+[PASS] QEMU SLIRP gateway (10.0.2.2) reachable
+[BLOCKED] DNS resolution (nslookup example.com) timed out — external network blocked in host sandbox
+[BLOCKED] External connectivity (ping 1.1.1.1) failed — external network blocked in host sandbox
+TOTALS: PASS=4 FAIL=0 BLOCKED=2 SKIPPED=0 PARTIAL=0
+[EXIT_CODE] network_tests.sh=0
+
+--- Running stability_tests.sh ---
+[PASS] 64 MiB tmpfs memory allocation stress test passed
+[PASS] 20-worker CPU/process fork & termination test passed
+[PASS] Zero kernel panics/oops/bugs in guest dmesg
+[PASS] 3/3 repeated boot & clean shutdown cycles succeeded
+[SKIPPED] 30-minute continuous stability soak test not executed (set RUN_30MIN_STABILITY=1 to run 1800s soak)
+TOTALS: PASS=4 FAIL=0 BLOCKED=0 SKIPPED=1 PARTIAL=0
+[EXIT_CODE] stability_tests.sh=0
+
+=== FINAL AGGREGATE COUNTS ===
+PASS=44 FAIL=0 BLOCKED=2 SKIPPED=1 PARTIAL=1 OVERALL_EXIT=0

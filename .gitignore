@@ -1,7 +1,6 @@
 # Rust / Cargo build outputs
 target/
 **/*.rs.bk
-tests/logs/
 
 # Kernel & native build artifacts
 *.o

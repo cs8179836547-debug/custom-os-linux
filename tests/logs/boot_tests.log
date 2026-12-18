@@ -1,0 +1,6 @@
+[PASS] Original grub.cfg syntax valid
+[PASS] Original custom-linux-os.iso readable by xorriso (28M)
+[PASS] Original ISO loads GRUB and boots Linux 7.4.0-rc7
+[PARTIAL] Original custom-linux-os.iso lacks rootfs/init (expected kernel-only prototype VFS panic)
+[PASS] Separate BusyBox test ISO boots /init, mounts rootfs, and powers off cleanly
+TOTALS: PASS=4 FAIL=0 BLOCKED=0 SKIPPED=0 PARTIAL=1

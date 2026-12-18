@@ -1,0 +1,8 @@
+[PASS] SMP CPU detection verified (2 vCPUs)
+[PASS] Memory detection verified (4016204 kB)
+[PASS] Virtio block disk (/dev/vda, 64 MiB) detected
+[PASS] Virtio network device (eth0) detected
+[PASS] Serial console (/dev/ttyS0) and VGA display (/dev/tty0) available
+[PASS] PCI bus enumeration verified (7 devices)
+[PASS] PS/2 keyboard and input subsystem initialized (Power Button;AT Translated Set 2 keyboard;ImExPS/2 Generic Explorer Mouse;)
+TOTALS: PASS=7 FAIL=0 BLOCKED=0 SKIPPED=0 PARTIAL=0
