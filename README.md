@@ -51,4 +51,9 @@ Custom-Linux-OS/
 
 ## 6. Milestone Status
 
-- **Current Phase:** Phase 1 — Rust & OS Development Environment Setup (in progress; see [documentation/DEV_LOG.md](documentation/DEV_LOG.md)).
+- **Phase 1:** Rust & OS Development Environment Setup — **Complete** (see [documentation/DEV_LOG.md](documentation/DEV_LOG.md)).
+- **Phase 2:** Linux Kernel Download and Rust Integration — **Complete** (`Linux 7.4.0-rc7`, `x86_64_defconfig` with `CONFIG_RUST=y`; see [documentation/PHASE2_RUST_KERNEL_REPORT.md](documentation/PHASE2_RUST_KERNEL_REPORT.md)).
+- **Phase 3:** Linux Kernel Compilation — **Complete** (`make LLVM=1 -j12` succeeded with `0` errors; `bzImage` `15M`, `vmlinux` `58M`, `12` `.ko` modules; see [documentation/PHASE-3-BUILD-REPORT.md](documentation/PHASE-3-BUILD-REPORT.md)).
+- **Phase 4:** GRUB Bootloader Integration & Kernel Boot Testing — **Complete** (`custom-linux-os.iso` `28M` generated and booted `7.4.0-rc7` in QEMU up to rootfs mount stage; see [documentation/PHASE-4-BOOT-REPORT.md](documentation/PHASE-4-BOOT-REPORT.md)).
+- **Phase 4.1:** Complete OS Testing — **Complete** (`userspace/custom-init` Rust PID 1 + separate BusyBox/Rust test ISOs + `tests/run_all_tests.sh` (`44 PASS`, `0 FAIL`, `2 BLOCKED` external net in sandbox, `1 SKIPPED` 30-min soak, `1 PARTIAL` original ISO); see [documentation/FULL-OS-TEST-REPORT.md](documentation/FULL-OS-TEST-REPORT.md)).
+- **Next:** Phase 5 — Integrate persistent Root Filesystem & Rust Userspace into canonical OS image (awaiting user approval).

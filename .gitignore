@@ -1,6 +1,7 @@
 # Rust / Cargo build outputs
 target/
 **/*.rs.bk
+tests/logs/
 
 # Kernel & native build artifacts
 *.o
@@ -20,6 +21,7 @@ kernel/linux*/
 *.qcow2
 *.cpio
 *.cpio.gz
+bootloader/boot-image/boot/vmlinuz-*
 build/
 out/
 dist/

@@ -1,0 +1,11 @@
+[package]
+name = "custom-init"
+version = "0.1.0"
+edition = "2024"
+description = "Minimal PID 1 init system in Rust for Custom-Linux-OS"
+license = "GPL-2.0-only"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = false
