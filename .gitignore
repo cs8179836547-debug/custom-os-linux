@@ -1,0 +1,33 @@
+# Rust / Cargo build outputs
+target/
+**/*.rs.bk
+
+# Kernel & native build artifacts
+*.o
+*.ko
+*.mod
+*.mod.c
+*.order
+*.symvers
+*.cmd
+.tmp_versions/
+kernel/build/
+kernel/linux*/
+
+# Bootable images & staging directories
+*.iso
+*.img
+*.qcow2
+*.cpio
+*.cpio.gz
+build/
+out/
+dist/
+
+# Editor, IDE, and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
