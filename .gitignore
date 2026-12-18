@@ -12,7 +12,6 @@ target/
 *.cmd
 .tmp_versions/
 kernel/build/
-kernel/linux*/
 
 # Bootable images & staging directories
 *.iso
