@@ -1,0 +1,76 @@
+[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-os
+[custom-init] running test script: /etc/tests/xeno_phase5_suite.sh
+[custom-init] started supervised child pid=71 (/bin/sh)
+=== XENO_PHASE5_SEC_START ===
+SERVICE          USER       STATE      PID      DESCRIPTION
+xeno-logd        xenosvc    active     74       Xeno Logging Service
+xeno-monitord    xenosvc    active     75       Xeno System Monitoring Service
+xeno-secmon      xenosvc    active     76       Xeno Security Monitoring Service
+SVC_UID_LOGD=1000
+SVC_UID_MOND=1000
+SVC_UID_SECD=1000
+password updated for alice (yescrypt hash stored in shadow.db mode 0600)
+SHADOW_PERM=-rw-------
+PLAINTEXT_FOUND=no
+YESCRYPT_HASH=yes
+AUTH_VALID=PASS
+SESSION_VERIFY=PASS
+SESSION_LOGOUT=PASS
+LOCKOUT_ENFORCED=PASS
+account alice set to unlock
+UNLOCK_RESTORE=PASS
+created user bob
+USER_ADD=PASS
+GROUP_ADD=PASS
+UNAUTH_SHADOW_READ=PASS
+UNAUTH_CFG_READ=PASS
+UNAUTH_KILL_ROOT=PASS
+SANDBOX_NONEWPRIVS=1
+SANDBOX_UID=1001
+SANDBOX_UTS_NS=PASS
+HOST_HOSTNAME_AFTER_NS=xeno-os
+--- FS_AUDIT ---
+/etc/xeno                        mode=0750 ok=true
+/etc/xeno/xeno.conf              mode=0640 ok=true
+/etc/xeno/shadow.db              mode=0600 ok=true
+/etc/xeno/firewall/xeno.nft      mode=0640 ok=true
+/run/xeno/sessions               mode=0700 ok=true
+/tmp                             mode=1777 ok=true
+FS_AUDIT_PASS=yes
+--- FW_STATUS ---
+nft_binary=false
+iptables_kernel_tables=false
+policy_file_present=true
+--- TCP LISTEN ---
+--- UDP ---
+--- KERNEL_AUDIT ---
+kaslr_randomize_va_space=2
+kptr_restrict=0
+dmesg_restrict=0
+protected_hardlinks=0
+protected_symlinks=0
+lsm_active=unavailable
+selinux_enforce=unavailable
+yama_ptrace_scope=unavailable
+seccomp_support=0
+--- SECMON_STATUS ---
+secmon_uid=1000
+auth_failures=4
+failed_services=0
+suspicious_tmp_exec=0
+config_drift=2
+SECLOG_HAS_FAILURES=yes
+CRED_LEAK_IN_LOGS=no
+DMESG_PANICS=0
+=== XENO_PHASE5_SEC_END ===
+[custom-init] primary pid=71 exited code=Some(0) sig=None
+[custom-init] test script finished with code=0
+[custom-init] powering off cleanly
+[    6.501935] reboot: Power down

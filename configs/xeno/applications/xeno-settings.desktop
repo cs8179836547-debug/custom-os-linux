@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=System Settings
+Comment=Display, theme, network and users
+Categories=System;Settings;
+X-Xeno-Id=settings
+X-Xeno-Favorite=true

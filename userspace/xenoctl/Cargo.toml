@@ -1,0 +1,9 @@
+[package]
+name = "xenoctl"
+version = "0.1.0"
+edition = "2024"
+description = "Xeno OS modular Rust userspace CLI and system utilities"
+license = "GPL-2.0-only"
+
+[dependencies]
+xeno-core = { path = "../xeno-core" }

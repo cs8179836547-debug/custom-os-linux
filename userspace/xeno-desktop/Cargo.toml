@@ -1,0 +1,9 @@
+[package]
+name = "xeno-desktop"
+version = "0.1.0"
+edition = "2024"
+description = "Xeno OS pure-Rust DRM/KMS desktop compositor, window manager, and core GUI apps"
+license = "GPL-2.0-only"
+
+[dependencies]
+xeno-core = { path = "../xeno-core" }

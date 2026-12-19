@@ -1,0 +1,41 @@
+[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-os
+[custom-init] running test script: /etc/tests/xeno_phase6_suite.sh
+[custom-init] started supervised child pid=73 (/bin/sh)
+=== XENO_PHASE6_GUI_START ===
+SERVICE          USER       STATE      PID      DESCRIPTION
+xeno-logd        xenosvc    active     75       Xeno Logging Service
+xeno-monitord    xenosvc    active     77       Xeno System Monitoring Service
+xeno-secmon      xenosvc    active     78       Xeno Security Monitoring Service
+DRM_CARD0=PRESENT
+DRM_NODES=card0 renderD128 
+EVDEV_COUNT=5
+INPUT_NAMES=Power Button;AT Translated Set 2 keyboard;ImExPS/2 Generic Explorer Mouse;QEMU QEMU USB Keyboard;QEMU QEMU USB Tablet;
+DESKTOP_META_COUNT=6
+--- XENO_DESKTOP_AUTOTEST ---
+GUI_AUTOTEST_FM_CRUD=PASS
+GUI_AUTOTEST_WINDOWS=2
+GUI_AUTOTEST_THEME=Xeno Cyan Dark
+GUI_AUTOTEST_WALLPAPER=Deep Nebula
+GUI_AUTOTEST_APPS=6
+GUI_AUTOTEST_NOTIFS=6
+GUI_AUTOTEST_PASS
+PPM_SIZE=3072016
+--- XENO_DESKTOP_DRM_LIVE ---
+[xeno-desktop] initialized display 1280x800 (DRM/KMS crtc=40 conn=41)
+[xeno-desktop] opened 5 evdev input devices
+[xeno-desktop] exited cleanly
+DRM_LIVE_EXIT=0
+SECMON_READY=yes
+DMESG_PANICS=0
+=== XENO_PHASE6_GUI_END ===
+[custom-init] primary pid=73 exited code=Some(0) sig=None
+[custom-init] test script finished with code=0
+[custom-init] powering off cleanly
+[    6.516037] reboot: Power down

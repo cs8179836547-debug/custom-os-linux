@@ -1,0 +1,109 @@
+[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-os
+[custom-init] running test script: /etc/tests/xeno_phase4_suite.sh
+[custom-init] started supervised child pid=69 (/bin/sh)
+=== XENO_PHASE4_SUITE_START ===
+--- SVC_STATUS_INITIAL ---
+SERVICE          USER       STATE      PID      DESCRIPTION
+xeno-logd        xenosvc    active     72       Xeno Logging Service
+xeno-monitord    xenosvc    active     73       Xeno System Monitoring Service
+PRIVSEP_LOGD_UID=1000
+PRIVSEP_MOND_UID=1000
+stopped xeno-logd
+SVC_STOP_OK=0
+started xeno-logd (pid=86)
+[custom-init] reaped child pid=86 exit=None sig=Some(9)
+SVC_RESTART_PID_CHANGED=yes
+--- SYSINFO ---
+OS       : Xeno OS 0.4 (Rust Userspace + Linux 7.4.0-rc7)
+Hostname : xeno-os
+Kernel   : 7.4.0-rc7
+Arch     : x86_64
+Uptime   : 3.38s
+LoadAvg  : 0.00
+--- MEM ---
+MemTotal     : 3922 MiB (4016188 kB)
+MemUsed      : 64 MiB (1.6%)
+MemFree      : 3891 MiB
+MemAvailable : 3857 MiB
+Buffers      : 0 MiB
+Cached       : 5 MiB
+SwapTotal    : 0 MiB
+--- PS_HEAD ---
+PID     PPID    UID    STAT  RSS(kB)   COMMAND
+1       0       0      S     1064      init
+2       0       0      S     0         kthreadd
+3       2       0      S     0         pool_workqueue_release
+4       2       0      I     0         kworker/R-rcu_gp
+5       2       0      I     0         kworker/R-sync_wq
+6       2       0      I     0         kworker/R-kvfree_rcu_reclaim
+7       2       0      I     0         kworker/R-slub_flushwq
+8       2       0      I     0         kworker/R-netns
+9       2       0      I     0         kworker/R-quota_events_unbound
+10      2       0      I     0         kworker/0:0-events
+11      2       0      I     0         kworker/0:0H-kblockd
+--- MONITOR ---
+=== Xeno OS Live System Monitor ===
+Host: xeno-os | Kernel: 7.4.0-rc7 (x86_64) | Uptime: 3.4s
+CPU Usage  : 0.0% (Load 1m: 0.00)
+Memory     : 64 / 3922 MiB (1.6%)
+Processes  : 70 running/sleeping
+Network    : eth0(down), lo(down)
+Storage    : /:1950M/1956M, /dev:1956M/1956M, /tmp:1961M/1961M, /run:1961M/1961M
+--- DEVICES ---
+CPUs (2)        : QEMU Virtual CPU version 2.5+
+Memory           : 3922 MiB
+Storage Devices  : sr0 (30 MiB), vda (64 MiB)
+PCI Devices (8) : 0000:00:00.0 [0x8086 0x1237 class=0x060000]; 0000:00:01.0 [0x8086 0x7000 class=0x060100]; 0000:00:01.1 [0x8086 0x7010 class=0x010180]; 0000:00:01.3 [0x8086 0x7113 class=0x068000]; 0000:00:02.0 [0x1234 0x1111 class=0x030000]; 0000:00:03.0 [0x1af4 0x1000 class=0x020000]; 0000:00:04.0 [0x1b36 0x000d class=0x0c0330]; 0000:00:05.0 [0x1af4 0x1001 class=0x010000]
+USB Devices (3) : 1-1: QEMU USB Keyboard [0627:0001]; usb1: xHCI Host Controller [1d6b:0002]; usb2: xHCI Host Controller [1d6b:0003]
+Net Interfaces   : eth0, lo
+Input Devices    : input0: Power Button; input1: AT Translated Set 2 keyboard; input3: ImExPS/2 Generic Explorer Mouse; input4: QEMU QEMU USB Keyboard
+Display Devices  : vga-console (/dev/tty0)
+--- CONFIG_VALIDATE ---
+hostname=xeno-os
+log_level=info
+monitor_interval=2
+service_user=xenosvc
+config_valid=true world_read_disabled=true
+updated phase4_verified=true (mode 0640)
+CFG_READBACK=true
+logged entry to system.log
+--- LOG_TAIL ---
+[     2.460] [INFO] [xeno-svcd] stopped service=xeno-logd pid=72
+[     2.470] [INFO] [xeno-svcd] started service=xeno-logd pid=86 user=xenosvc
+[     2.950] [INFO] [xeno-svcd] started service=xeno-logd pid=91 user=xenosvc
+[     2.460] [AUDIT] [xeno-svcd] action=stop service=xeno-logd pid=72 actor_uid=0
+[     2.470] [AUDIT] [xeno-svcd] action=start service=xeno-logd pid=86 target_user=xenosvc actor_uid=0
+[     2.950] [AUDIT] [xeno-svcd] action=start service=xeno-logd pid=91 target_user=xenosvc actor_uid=0
+FS_READ=xeno-rust-fs-ok
+FS_MODE=-rw-r-----
+--- STORAGE ---
+SOURCE             TARGET           TYPE       SIZE(MiB)  AVAIL(MiB) 
+tmpfs              /tmp             tmpfs      1961       1961      
+tmpfs              /run             tmpfs      1961       1961      
+/dev/vda           /mnt             ext4       55         51        
+FS_EXT4_ALL=PASS
+lo is up
+NET_LO_UP=PASS
+NET_LO_PING=PASS
+dhcp configured eth0
+NET_ETH0_DHCP=PASS
+eth0       state=up       mac=52:54:00:12:34:56 mtu=1500
+lo         state=unknown  mac=00:00:00:00:00:00 mtu=65536
+DNS: nameserver 10.0.2.3
+NET_GW_PING=PASS
+NET_DNS=BLOCKED
+XENO_SHELL_PIPE=PASS
+SVCD_CLEAN_STOP=PASS
+DMESG_PANICS=0
+=== XENO_PHASE4_SUITE_END ===
+[custom-init] primary pid=69 exited code=Some(0) sig=None
+[custom-init] test script finished with code=0
+[custom-init] powering off cleanly
+[   12.486954] reboot: Power down

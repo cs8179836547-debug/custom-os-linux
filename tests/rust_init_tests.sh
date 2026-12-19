@@ -4,7 +4,7 @@ source "$(dirname "$0")/common.sh"
 source "$HOME/.cargo/env"
 
 CRATE_DIR="$OS_ROOT/userspace/custom-init"
-BIN="$CRATE_DIR/target/release/custom-init"
+BIN="$OS_ROOT/target/release/custom-init"
 
 if cargo test --manifest-path "$CRATE_DIR/Cargo.toml" --quiet; then
   log_status PASS "custom-init Cargo unit tests pass"

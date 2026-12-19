@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=System Monitor
+Comment=CPU, RAM, disk and processes
+Categories=Monitoring;System;
+X-Xeno-Id=monitor
+X-Xeno-Favorite=true

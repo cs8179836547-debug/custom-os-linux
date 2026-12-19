@@ -12,7 +12,7 @@ ROOT = "/home/chandu/os/Custom-Linux-OS"
 BUILD_DIR = os.path.join(ROOT, "build")
 BZIMAGE = os.path.join(ROOT, "kernel/linux-kernel/arch/x86/boot/bzImage")
 BUSYBOX_BIN = "/usr/bin/busybox"
-RUST_INIT_BIN = os.path.join(ROOT, "userspace/custom-init/target/release/custom-init")
+RUST_INIT_BIN = os.path.join(ROOT, "target/release/custom-init")
 
 UDHCPC_SCRIPT = """#!/bin/sh
 case "$1" in

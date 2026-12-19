@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Xeno Console
+Comment=System status and shell output
+Categories=System;Terminal;
+X-Xeno-Id=terminal
+X-Xeno-Favorite=false

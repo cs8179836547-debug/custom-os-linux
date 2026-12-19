@@ -1,0 +1,28 @@
+[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-os
+[custom-init] running test script: /etc/tests/xeno_phase6_1_suite.sh
+[custom-init] started supervised child pid=73 (/bin/sh)
+=== XENO_PHASE6_1_SPLASH_START ===
+DRM_CARD0=PRESENT
+PLYMOUTH_THEME_STAGED=yes
+GUI_EXIT=0
+[xeno-desktop] initialized display 1280x800 (DRM/KMS crtc=40 conn=41)
+[xeno-desktop] opened 2 evdev input devices
+[xeno-desktop] splash started (charcoal minimal, drm=1280x800 (DRM/KMS crtc=40 conn=41))
+[xeno-desktop] splash transitioned -> desktop active in 754ms (services=3)
+[xeno-desktop] hotplugged 3 evdev input device(s) (total=5)
+[xeno-desktop] exited cleanly
+saved splash preview /tmp/xeno_splash_preview.ppm
+SPLASH_PPM_SIZE=3072016
+DMESG_PANICS=0
+=== XENO_PHASE6_1_SPLASH_END ===
+[custom-init] primary pid=73 exited code=Some(0) sig=None
+[custom-init] test script finished with code=0
+[custom-init] powering off cleanly
+[    6.668898] reboot: Power down

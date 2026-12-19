@@ -4,4 +4,4 @@ BUSYBOX_UNAME=Linux busybox-test-os 7.4.0-rc7 #1 SMP PREEMPT_DYNAMIC Fri Dec 18 
 BUSYBOX_MOUNTS_OK=3
 BUSYBOX_FILE_CONTENT=hello-busybox
 BUSYBOX_AUTOTEST_PASS
-[    1.032219] reboot: Power down
+[    0.986847] reboot: Power down

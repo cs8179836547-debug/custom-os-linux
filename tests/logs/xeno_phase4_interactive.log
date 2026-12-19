@@ -1,0 +1,51 @@
+[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-os
+[custom-init] executing startup script /etc/init.d/rcS
+[custom-init] started supervised child pid=70 (/bin/sh)
+==================================================
+  Xeno OS Phase 4 — Rust Userspace & Services
+==================================================
+/etc/init.d/rcS: line 8: can't create /run/xeno/xeno-svcd.pid: nonexistent directory
+lo is up
+OS       : Xeno OS 0.4 (Rust Userspace + Linux 7.4.0-rc7)
+Hostname : xeno-os
+Kernel   : 7.4.0-rc7
+Arch     : x86_64
+Uptime   : 0.57s
+LoadAvg  : 0.00
+SERVICE          USER       STATE      PID      DESCRIPTION
+xeno-logd        xenosvc    active     73       Xeno Logging Service
+xeno-monitord    xenosvc    active     74       Xeno System Monitoring Service
+[custom-init] primary pid=70 exited code=Some(0) sig=None
+[custom-init] /etc/init.d/rcS completed with code=0
+[custom-init] launching interactive /bin/sh
+[custom-init] started supervised child pid=79 (/bin/sh)
+
+
+BusyBox v1.37.0 (Ubuntu 1:1.37.0-7ubuntu1) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
+
+/bin/sh: can't access tty; job control turned off
+[xeno-os ]# [6n{ printf '\033[2J\033[H'; /usr/bin/xeno-mon; echo '--- Managed Servi
+ces ---'; /usr/bin/xeno-svc status; echo 'P4_INTERACTIVE_OK'; } | tee /dev/tty0
+[2J[H=== Xeno OS Live System Monitor ===
+Host: xeno-os | Kernel: 7.4.0-rc7 (x86_64) | Uptime: 1.1s
+CPU Usage  : 6.7% (Load 1m: 0.00)
+Memory     : 63 / 3922 MiB (1.6%)
+Processes  : 73 running/sleeping
+Network    : eth0(down), lo(unknown)
+Storage    : /:1950M/1956M, /dev:1956M/1956M, /tmp:1961M/1961M, /run:1961M/1961M
+--- Managed Services ---
+SERVICE          USER       STATE      PID      DESCRIPTION
+xeno-logd        xenosvc    active     73       Xeno Logging Service
+xeno-monitord    xenosvc    active     74       Xeno System Monitoring Service
+P4_INTERACTIVE_OK
+[xeno-os ]# [6nkill -TERM 1
+[xeno-os ]# [6n[custom-init] shutting down cleanly (reboot=false)
+[    1.763408] reboot: Power down

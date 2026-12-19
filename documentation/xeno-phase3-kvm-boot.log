@@ -1,0 +1,43 @@
+[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-os
+[custom-init] executing startup script /etc/init.d/rcS
+[custom-init] started supervised child pid=68 (/bin/sh)
+==========================================
+  Welcome to Xeno OS (Phase 3)
+  Kernel : 7.4.0-rc7 (x86_64)
+  PID 1  : init
+==========================================
+[custom-init] primary pid=68 exited code=Some(0) sig=None
+[custom-init] /etc/init.d/rcS completed with code=0
+[custom-init] launching interactive /bin/sh
+[custom-init] started supervised child pid=75 (/bin/sh)
+
+
+BusyBox v1.37.0 (Ubuntu 1:1.37.0-7ubuntu1) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
+
+/bin/sh: can't access tty; job control turned off
+[xeno-os ]# [6n{ printf '\033[2J\033[H'; echo '=== XENO OS PHASE 3 VERIFICATION ===
+'; grep -E '^(NAME|VERSION_ID)=' /etc/os-release; echo "HOSTNAME=$(hostname) PID
+1=$(cat /proc/1/comm)"; echo "KERNEL=$(uname -r) ARCH=$(uname -m)"; echo "DIRS=$
+(ls -d /bin /sbin /etc /dev /proc /sys /tmp /usr /root | wc -l)"; echo "MOUNTS=$
+(grep -cE ' /(proc|sys|dev|tmp|run|dev/pts) ' /proc/mounts)"; echo "CMDLINE=$(ca
+t /proc/cmdline)"; echo 'XENO_KVM_OK'; } | tee /dev/tty0
+[2J[H=== XENO OS PHASE 3 VERIFICATION ===
+NAME="Xeno OS"
+VERSION_ID="0.3-phase3"
+HOSTNAME=xeno-os PID1=init
+KERNEL=7.4.0-rc7 ARCH=x86_64
+DIRS=9
+MOUNTS=6
+CMDLINE=BOOT_IMAGE=/boot/vmlinuz-xeno console=tty0 console=ttyS0,115200n8 loglevel=4
+XENO_KVM_OK
+[xeno-os ]# [6nkill -TERM 1
+[xeno-os ]# [6n[custom-init] shutting down cleanly (reboot=false)
+[    1.779412] reboot: Power down

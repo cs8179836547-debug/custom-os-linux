@@ -1,0 +1,24 @@
+#!/usr/sbin/nft -f
+# Xeno OS default nftables firewall policy (Phase 5)
+# Host-validated with `nft -c -f`; enable CONFIG_NF_TABLES=y in kernel for in-guest enforcement.
+
+flush ruleset
+
+table inet xeno_filter {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        iifname "lo" accept
+        ct state established,related accept
+        ct state invalid drop
+        ip protocol icmp limit rate 10/second accept
+        counter drop
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}

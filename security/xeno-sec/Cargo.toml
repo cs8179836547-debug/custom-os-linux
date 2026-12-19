@@ -1,0 +1,9 @@
+[package]
+name = "xeno-sec"
+version = "0.1.0"
+edition = "2024"
+description = "Xeno OS authentication, RBAC, sandbox, firewall, and security monitoring"
+license = "GPL-2.0-only"
+
+[dependencies]
+xeno-core = { path = "../../userspace/xeno-core" }

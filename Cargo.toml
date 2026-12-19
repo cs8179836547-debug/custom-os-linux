@@ -1,0 +1,16 @@
+[workspace]
+resolver = "3"
+members = [
+    "userspace/xeno-core",
+    "userspace/custom-init",
+    "userspace/xenoctl",
+    "userspace/xeno-desktop",
+    "system-services/xeno-svcd",
+    "security/xeno-sec",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+codegen-units = 1

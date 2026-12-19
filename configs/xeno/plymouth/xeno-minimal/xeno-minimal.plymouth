@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Xeno Minimal
+Description=Minimal charcoal boot splash theme for XENO OS (for future systemd/dynamic builds)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/xeno-minimal
+ScriptFile=/usr/share/plymouth/themes/xeno-minimal/xeno-minimal.script

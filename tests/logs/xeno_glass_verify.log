@@ -1,0 +1,27 @@
+[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-os
+[custom-init] executing startup script /etc/init.d/rcS
+[custom-init] started supervised child pid=73 (/bin/sh)
+[rcS] Launching Xeno Splash & Desktop on /dev/dri/card0...
+lo is up
+SERVICE          USER       STATE      PID      DESCRIPTION
+xeno-logd        xenosvc    active     77       Xeno Logging Service
+xeno-monitord    xenosvc    active     79       Xeno System Monitoring Service
+xeno-secmon      xenosvc    active     80       Xeno Security Monitoring Service
+[custom-init] primary pid=73 exited code=Some(0) sig=None
+[custom-init] /etc/init.d/rcS completed with code=0
+[custom-init] launching interactive /bin/sh
+[custom-init] started supervised child pid=82 (/bin/sh)
+
+
+BusyBox v1.37.0 (Ubuntu 1:1.37.0-7ubuntu1) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
+
+/bin/sh: can't access tty; job control turned off
+[xeno-os ]# [6n

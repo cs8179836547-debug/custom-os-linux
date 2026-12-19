@@ -1,0 +1,9 @@
+[package]
+name = "xeno-svcd"
+version = "0.1.0"
+edition = "2024"
+description = "Xeno OS modular service manager, logger, and monitor daemon"
+license = "GPL-2.0-only"
+
+[dependencies]
+xeno-core = { path = "../../userspace/xeno-core" }

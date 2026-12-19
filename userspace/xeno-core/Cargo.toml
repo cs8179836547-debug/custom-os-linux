@@ -1,0 +1,6 @@
+[package]
+name = "xeno-core"
+version = "0.1.0"
+edition = "2024"
+description = "Core Rust system library for Xeno OS userspace and services"
+license = "GPL-2.0-only"

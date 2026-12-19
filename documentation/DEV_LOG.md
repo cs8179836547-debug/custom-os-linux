@@ -102,3 +102,72 @@
 - Created automated test suite under `tests/` (`kernel_tests.sh`, `boot_tests.sh`, `rust_init_tests.sh`, `hardware_tests.sh`, `filesystem_tests.sh`, `network_tests.sh`, `stability_tests.sh`, `vm_run.py`, `run_all_tests.sh`).
 - Executed `./tests/run_all_tests.sh`: `PASS=44 FAIL=0 BLOCKED=2 SKIPPED=1 PARTIAL=1 OVERALL_EXIT=0`.
 - Generated full test report at [FULL-OS-TEST-REPORT.md](FULL-OS-TEST-REPORT.md).
+
+---
+
+## Xeno OS — Phase 2: Kernel Compilation & Build Engine
+
+### 2026-12-19 — Project Inspection, Config Backup, & LLVM Kernel Build Verification
+- Inspected `/home/chandu/os/Custom-Linux-OS` (`kernel/linux-kernel`, `configs/`, `scripts/`, `userspace/custom-init/`, `tests/`, `documentation/`).
+- Verified toolchain (`rustc 1.100.1`, `cargo 1.100.1`, `clang 21.1.8`, `ld.lld 21.1.8`, `GNU Make 4.4.1`, `bindgen 0.73.2`) and `make LLVM=1 rustavailable` (`Rust is available!`).
+- Backed up `.config` to `.config.phase2-backup`; verified `CONFIG_RUST=y`, `CONFIG_HAVE_RUST=y`, `CONFIG_RUST_IS_AVAILABLE=y`, and `uname -m` = `x86_64`.
+- Ran `make LLVM=1 -j12` (`4s` incremental verification, `0` errors; initial full compile `8m38s`) and verified `arch/x86/boot/bzImage` (`15M`), `vmlinux` (`58M`), and `12` `.ko` modules.
+- Wrote [PHASE-2-KERNEL-BUILD-REPORT.md](PHASE-2-KERNEL-BUILD-REPORT.md). Safety compliance verified (no `make install`, `modules_install`, `/boot` writes, or host GRUB edits).
+
+---
+
+## Xeno OS — Phase 3: Bootloader Integration & Boot Process Development
+
+### 2026-12-19 — Xeno OS GRUB Config, Initramfs, Rust Init, `xeno-os-phase3.iso`, & QEMU Verification
+- Created Xeno OS GRUB configuration at `bootloader/xeno-phase3/boot/grub/grub.cfg` (`Xeno OS`, `Xeno OS (Debug Console)`, `Xeno OS (Recovery Mode)`), validated with `grub-script-check`.
+- Enhanced Rust PID 1 `userspace/custom-init/src/main.rs` (`6/6` `cargo test` passing) to read `/etc/hostname` (`xeno-os`), run `/etc/init.d/rcS`, and support `xeno_recovery=1`.
+- Created `scripts/build_xeno_phase3.py` generating `build/xeno-phase3-initramfs.cpio.gz` (`2.1M`) and `/home/chandu/os/Custom-Linux-OS/xeno-os-phase3.iso` (`30M`, BIOS hybrid ISO 9660).
+- Verified all 8 boot stages in QEMU across TCG (`xeno-phase3-tcg-boot.log`), KVM (`xeno-phase3-kvm-boot.log`), and Recovery Mode (`xeno-phase3-recovery-boot.log`) with screenshots (`xeno_phase3_grub.png`, `xeno_phase3_shell.png`).
+- Wrote [PHASE-3-BOOT-REPORT.md](PHASE-3-BOOT-REPORT.md). Host GRUB, `/boot`, and original `custom-linux-os.iso` preserved untouched.
+
+---
+
+## Xeno OS — Phase 4: Rust Userspace & System Services Development
+
+### 2026-12-19 — Cargo Workspace, `xeno-core`, `xeno-svcd`, `xenoctl`, & Phase 4 ISO Verification
+- Created root Cargo workspace (`/home/chandu/os/Custom-Linux-OS/Cargo.toml`) with `static-pie` `x86_64` config and crates: `xeno-core`, `custom-init`, `xeno-svcd`, and `xenoctl`.
+- Implemented `xeno-svcd` service supervisor (`/etc/xeno/services/*.conf`), non-root privilege separation (`xenosvc` UID/GID `1000`), `xeno-logd` logging service, `xeno-monitord` monitoring service, and audit logging.
+- Implemented `xenoctl` unified CLI + 11 multicall symlinks (`xeno-sysinfo`, `xeno-ps`, `xeno-mem`, `xeno-df`, `xeno-log`, `xeno-cfg`, `xeno-hw`, `xeno-fs`, `xeno-net`, `xeno-mon`, `xeno-svc`) and interactive `xenoctl shell`.
+- Built `build/xeno-phase4-initramfs.cpio.gz` (`2.9M`) and `/home/chandu/os/Custom-Linux-OS/xeno-os-phase4.iso` (`31M`) via `scripts/build_xeno_phase4.py`.
+- Ran `cargo test --workspace` (`22/22` passed) and `tests/xeno_phase4_tests.sh` in QEMU (`PASS=21, FAIL=0, BLOCKED=1` external DNS in sandbox).
+- Wrote [PHASE-4-USERSPACE-REPORT.md](PHASE-4-USERSPACE-REPORT.md). Kernel, host GRUB, `custom-linux-os.iso`, and `xeno-os-phase3.iso` preserved untouched.
+
+---
+
+## Xeno OS — Phase 5: Security Architecture & System Protection
+
+### 2026-12-19 — `xeno-sec`, `libxcrypt` Auth, Sandbox, Firewall Policy, `xeno-secmon`, & Phase 5 ISO
+- Added `security/xeno-sec` (`1.6M`, `static-pie` linked with `libxcrypt` `yescrypt $y$`) to workspace (`auth`, `users`, `sandbox`, `fs_guard`, `firewall`, `monitor`).
+- Added `configs/xeno/firewall/xeno.nft`, `configs/xeno/kernel-security.fragment`, and `configs/xeno/services/xeno-secmon.conf` (`0640`).
+- Built `build/xeno-phase5-initramfs.cpio.gz` and `/home/chandu/os/Custom-Linux-OS/xeno-os-phase5.iso` via `scripts/build_xeno_phase5.py`.
+- Ran `cargo test --workspace` (`25/25` passed) and `tests/xeno_phase5_security_tests.sh` in seccomp-hardened QEMU (`PASS=25, FAIL=0, PARTIAL=1` — `CONFIG_NF_TABLES` not yet compiled in `defconfig` kernel).
+- Wrote [PHASE-5-SECURITY-REPORT.md](PHASE-5-SECURITY-REPORT.md). Host Ubuntu security config, kernel, and prior ISOs preserved untouched.
+
+---
+
+## Xeno OS — Phase 6: Custom Desktop Environment & GUI Development
+
+### 2026-12-19 — Pure-Rust DRM/KMS Desktop (`xeno-desktop`), `.desktop` Apps, & `xeno-os-phase6.iso`
+- Added `userspace/xeno-desktop` (`1.4M`, `static-pie` `x86-64` stripped, zero external C deps) targeting `/dev/dri/card0` (DRM/KMS dumb buffers) and `/dev/input/event*` (`evdev` with hotplug `rescan()`).
+- Added 5 `.desktop` metadata files under `configs/xeno/applications/` (`xeno-files`, `xeno-monitor`, `xeno-settings`, `xeno-security`, `xeno-terminal`).
+- Created `bootloader/xeno-phase6/boot/grub/grub.cfg` (validated with `grub-script-check`) and `scripts/build_xeno_phase6.py` producing `build/xeno-phase6-initramfs.cpio.gz` (`4.2M`) and `xeno-os-phase6.iso` (`32M`).
+- Fixed late USB `evdev` enumeration race on default boot via periodic `EvdevReader::rescan()`, plus minor Settings/Launcher text clipping polish.
+- Ran `cargo test --workspace` (`28/28` passed, `0` warnings) and `tests/xeno_phase6_gui_tests.sh` in sandboxed QEMU `virtio-gpu-pci` (`PASS=17, FAIL=0, BLOCKED=0, SKIPPED=0, PARTIAL=0`), with verified pixel diffs (`[119421, 1022466, 371329]`) across live screenshots (`xeno_phase6_{desktop,launcher,theme,workspace2}.png`).
+- Wrote [PHASE-6-GUI-REPORT.md](PHASE-6-GUI-REPORT.md). Kernel and all prior ISOs preserved untouched.
+- Redesigned `xeno-desktop` to match the user's uploaded **XENO** frosted-glass reference image: custom luminous blue silk-wave wallpaper (`configs/xeno/assets/xeno_wave_1280x800.ppm`), pre-rasterized anti-aliased **Noto Sans / DejaVu Sans Mono** fonts (`assets/xeno_fonts.bin` via `scripts/gen_xeno_fonts.py`), vector icons (`icons.rs`), top glass bar, left glass sidebar (`Home`/`Apps`/`Files`/`Browser`/`Settings`/`Power`), right clock/weather card, bottom-left `XENO 2.0` pulse pill, bottom-center curved magnifying glass dock with floating tooltip bubble, bottom-right `System is up to date` pill, `Super`/`Space` glass launcher (`6` `.desktop` apps), and Power modal. Verified in QEMU (`PASS=18, FAIL=0`).
+
+---
+
+## Xeno OS — Phase 6.1: Custom Boot Splash Screen & Startup Experience
+
+### 2026-12-19 — Minimal Charcoal Splash, Quiet Boot, UEFI (OVMF) Verification & `xeno-os-phase6.1.iso`
+- Added `userspace/xeno-desktop/src/splash.rs` (minimal `#121214` charcoal, soft white/warm-grey monogram, `XENO OS` wordmark, 2px indeterminate hairline bar, real `/run/xeno/services/*.pid` milestone text, zero fake `%`, zero artificial delays, smooth `0.38s` crossfade on the same DRM master handle).
+- Staged matching Plymouth theme at `configs/xeno/plymouth/xeno-minimal/` for future dynamic/systemd builds.
+- Created quiet GRUB config `bootloader/xeno-phase6.1/boot/grub/grub.cfg` (preserving Diagnostic/Recovery mode) and `scripts/build_xeno_phase6_1.py` → `xeno-os-phase6.1.iso` (`33M`, BIOS + UEFI hybrid), starting splash in parallel with `xeno-svcd`.
+- Verified via `cargo test --workspace` (`30/30` passed) and `tests/xeno_phase6_1_splash_tests.sh` (`PASS=13, FAIL=0, SKIPPED=1` physical laptop): `754ms` splash-to-desktop transition, QEMU **UEFI (OVMF)** boot, `1024×768` resolution, and headless no-GPU fallback.
+- Wrote [PHASE-6.1-SPLASH-REPORT.md](PHASE-6.1-SPLASH-REPORT.md). Host bootloader and all prior ISOs preserved untouched.

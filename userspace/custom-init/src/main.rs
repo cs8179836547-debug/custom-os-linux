@@ -336,9 +336,23 @@ fn install_signal_handlers() {
     }
 }
 
+fn resolve_hostname(etc_hostname: Option<&str>) -> String {
+    if let Some(raw) = etc_hostname {
+        let trimmed = raw.trim();
+        if validate_hostname(trimmed) {
+            return trimmed.to_string();
+        }
+    }
+    "custom-linux-os".to_string()
+}
+
+fn has_cmdline_flag(cmdline: &str, key: &str) -> bool {
+    parse_cmdline_value(cmdline, key).as_deref() == Some("1")
+}
+
 fn main() {
     let pid = sys::current_pid();
-    println!("[custom-init] Custom Linux OS Rust init starting (pid={pid})");
+    println!("[custom-init] Xeno / Custom Linux OS Rust init starting (pid={pid})");
 
     if pid != 1 {
         eprintln!("[custom-init] refusing privileged PID 1 setup because pid={pid} != 1");
@@ -348,9 +362,10 @@ fn main() {
     install_signal_handlers();
     mount_essential_filesystems();
 
-    let hostname = "custom-linux-os";
-    if validate_hostname(hostname) {
-        if let Err(err) = sys::set_hostname(hostname) {
+    let etc_hostname = fs::read_to_string("/etc/hostname").ok();
+    let hostname = resolve_hostname(etc_hostname.as_deref());
+    if validate_hostname(&hostname) {
+        if let Err(err) = sys::set_hostname(&hostname) {
             eprintln!("[custom-init] warn: sethostname failed: {err}");
         } else {
             println!("[custom-init] hostname set to {hostname}");
@@ -369,12 +384,22 @@ fn main() {
         sys::system_power(false);
     }
 
+    if has_cmdline_flag(&cmdline, "xeno_recovery") {
+        println!("[custom-init] RECOVERY MODE active (skipping /etc/init.d/rcS)");
+    } else if std::path::Path::new("/etc/init.d/rcS").exists() {
+        println!("[custom-init] executing startup script /etc/init.d/rcS");
+        match run_supervised("/bin/sh", &["/bin/sh", "/etc/init.d/rcS"]) {
+            Ok(code) => println!("[custom-init] /etc/init.d/rcS completed with code={code}"),
+            Err(err) => eprintln!("[custom-init] warn: /etc/init.d/rcS failed: {err}"),
+        }
+    }
+
     loop {
         if SHUTDOWN_REQUESTED.load(Ordering::SeqCst) {
             break;
         }
         println!("[custom-init] launching interactive /bin/sh");
-        if let Err(err) = run_supervised("/bin/sh", &["/bin/sh"]) {
+        if let Err(err) = run_supervised("/bin/sh", &["/bin/sh", "-l"]) {
             eprintln!("[custom-init] shell error: {err}");
             std::thread::sleep(std::time::Duration::from_secs(1));
         }
@@ -404,6 +429,19 @@ mod tests {
             Some("/etc/tests/run.sh")
         );
         assert_eq!(parse_cmdline_value(cmdline, "missing"), None);
+    }
+
+    #[test]
+    fn resolves_hostname_with_fallback() {
+        assert_eq!(resolve_hostname(Some("xeno-os\n")), "xeno-os");
+        assert_eq!(resolve_hostname(Some("invalid host!")), "custom-linux-os");
+        assert_eq!(resolve_hostname(None), "custom-linux-os");
+    }
+
+    #[test]
+    fn detects_recovery_flag() {
+        assert!(has_cmdline_flag("console=ttyS0 single xeno_recovery=1", "xeno_recovery"));
+        assert!(!has_cmdline_flag("console=ttyS0", "xeno_recovery"));
     }
 
     #[test]
