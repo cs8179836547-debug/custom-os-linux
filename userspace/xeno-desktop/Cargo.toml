@@ -7,3 +7,8 @@ license = "GPL-2.0-only"
 
 [dependencies]
 xeno-core = { path = "../xeno-core" }
+xeno-hal = { path = "../xeno-hal" }
+xeno-installer = { path = "../xeno-installer" }
+xeno-ipc = { path = "../xeno-ipc" }
+xeno-pkg = { path = "../xeno-pkg" }
+xeno-sec = { path = "../../security/xeno-sec" }

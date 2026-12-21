@@ -1,0 +1,57 @@
+[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-os
+[custom-init] running test script: /etc/tests/xeno_phase7_suite.sh
+[custom-init] started supervised child pid=73 (/bin/sh)
+=== XENO_PHASE7_START ===
+--- XENO_HAL_PROBE ---
+=== XENO OS Hardware Abstraction Layer (xeno-hal) ===
+HAL_CPU=QEMU Virtual CPU version 2.5+ (2 cores)
+HAL_RAM=63 / 1973 MiB (3.2%)
+HAL_BATTERY=Unavailable: No battery detected
+HAL_SLEEP_STATES=freeze,mem,disk
+HAL_BACKLIGHT=Unavailable: No backlight device
+HAL_DRM_CONNECTORS=1
+  DRM card0-Virtual-1 status=unknown modes=
+HAL_AUDIO=Unavailable: No audio cards or PipeWire
+HAL_WIFI=Unavailable: No Wi-Fi adapter
+HAL_BLUETOOTH=Unavailable: No Bluetooth adapter
+HAL_INPUT_COUNT=5
+  INPUT input0 [Power Button] Power Button
+  INPUT input1 [Keyboard] AT Translated Set 2 keyboard
+  INPUT input3 [Mouse] ImExPS/2 Generic Explorer Mouse
+  INPUT input4 [Keyboard] QEMU QEMU USB Keyboard
+  INPUT input5 [Tablet] QEMU QEMU USB Tablet
+HAL_USB_COUNT=4
+  USB 1-1 0627:0001 QEMU USB Keyboard
+  USB 1-2 0627:0001 QEMU USB Tablet
+  USB usb1 1d6b:0002 xHCI Host Controller
+  USB usb2 1d6b:0003 xHCI Host Controller
+HAL_THERMAL_COUNT=0
+HAL_DAEMONS=active:0/6 dbus=false nm=false bluez=false pipewire=false upower=false udev=false
+HAL_EXIT=0
+DRM_CARD0=PRESENT
+GUI_EXIT=0
+[xeno-desktop] initialized display 1280x800 (DRM/KMS crtc=40 conn=41)
+[xeno-desktop] opened 5 evdev input devices
+[xeno-desktop] splash started (charcoal minimal, drm=1280x800 (DRM/KMS crtc=40 conn=41))
+[xeno-desktop] splash transitioned -> desktop active in 750ms (services=3)
+[xeno-desktop] exited cleanly
+GUI_AUTOTEST_FM_CRUD=PASS
+GUI_AUTOTEST_WINDOWS=2
+GUI_AUTOTEST_THEME=Xeno Sapphire Glass
+GUI_AUTOTEST_WALLPAPER=Xeno Silk Wave
+GUI_AUTOTEST_APPS=6
+GUI_AUTOTEST_NOTIFS=6
+GUI_AUTOTEST_PASS
+DMESG_PANICS=0
+=== XENO_PHASE7_END ===
+[custom-init] primary pid=73 exited code=Some(0) sig=None
+[custom-init] test script finished with code=0
+[custom-init] powering off cleanly
+[    7.082286] reboot: Power down

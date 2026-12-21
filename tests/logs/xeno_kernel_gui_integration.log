@@ -1,0 +1,95 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001H[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU DVD-ROM QM00001 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Primary,Master,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU DVD-ROM QM00001 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Primary,Master,0x0)
+[0m[30m[40m[2J[001;001H[0m[37m[40m[002;070HGNU GRUB  version 2.14
+
+[004;002H┌───────────────────────────────────────────────────────────────����������������─────────────────────────────────────────────────────────────────────────────┐[005;002H│[005;159H│[006;��������[010;159H│[011;002H│[011;159H│[012;002H│[012;159H│[013;002H│[013;159H│[014;002H│[014;159H│[015;002H│[015;159H│[016;002H│[016;159H│[017;002H│[017;159H│[018;002H│[018;159H│[019;002H│[019;159H│[020;002H│[020;�������│[025;159H│[026;002H│[026;159H│[027;002H│[027;159H│[028;002H│[028;159H│[029;002H│[029;159H│[030;002H│[030;159H│[031;002H│[031;159H│[032;002H│[032;159H│[033;002H│[033;159H│[034;002H│[034;159H│[035;002H│�������������────────────────────────────────────────────────────────────────────────────────────────���������������────────────────────────────────────┘[037;002H[038;002H     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                          Press enter to 
+      boot the selected OS, `e' to edit the commands before booting or `c' for a command-line.                                                            [005;160H [0m[30m[47m[005;003H*Xeno OS (Phase 7)                                                                                                                                          [0m[37m[40m[005;158H[006;003H Xeno OS (Phase 7 Hardware & GUI Autotest)                                                                                                                  [006;158H[007;003H Xeno OS (Diagnostic / Recovery Mode)                                                                                                                       [007;158H[008;003H                                                                                                                                                            [008;158H[009;003H                                                                                                                                                            [009;158H[010;003                                                                                                                                                          [010;158H[011;003H                                                                                                                                                            [011;158H[012;003H                                                                                                                                                            [012;158H[013;003H                                                                                                                                                            [013;158H[014;003H                                                                                                                                                            [014;158H[015;003H                                                                                                                                                            [015;158H[016;003H                                                                                                                                                            [016;158H[017;003H                                                                                                                                                            [017;158H[0     [022;158H[023;003H                                                                                                                                                            [023;158H[024;003H                                                                                                                                                            [024;158H[025;003H                                                                                                                                                            [025;158H[026;003                                                                                                                                                          [026;158H[027;003H                                                                                                                                                            [027;158H[028;003H                                                                                                                                                            [028;158H[029;003H                                                                                                                                                            [029;158H[030;003H                                                                                                                                                            [030;158H[031;003H                                                                                                                                                            [031;158H[032;003H                                                                                                                                                            [032;158H[033;003H                                                                                                                                                            [033;158H[034;0                                                                                                                                                            [034;158H[035;003H                                                                                                                                                            [035;158H[035;160H [005;158H[040;001H   The highlighted entry will be executed automatically in 2s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 1s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 0s.                                                                                                 [005;158H[0m[30m[40m[2J[001;001H[0m[37m[40m[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-os
+[custom-init] executing startup script /etc/init.d/rcS
+[custom-init] started supervised child pid=73 (/bin/sh)
+[rcS] Launching Xeno OS Phase 7 Splash & Desktop on /dev/dri/card0...
+lo is up
+SERVICE          USER       STATE      PID      DESCRIPTION
+xeno-logd        xenosvc    active     77       Xeno Logging Service
+xeno-monitord    xenosvc    active     79       Xeno System Monitoring Service
+xeno-secmon      xenosvc    active     80       Xeno Security Monitoring Service
+[custom-init] primary pid=73 exited code=Some(0) sig=None
+[custom-init] /etc/init.d/rcS completed with code=0
+[custom-init] launching interactive /bin/sh
+[custom-init] started supervised child pid=83 (/bin/sh)
+
+
+BusyBox v1.37.0 (Ubuntu 1:1.37.0-7ubuntu1) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
+
+/bin/sh: can't access tty; job control turned off
+[xeno-os ]# [6n
+[xeno-os ]# [6necho KGI_BEGIN
+KGI_BEGIN
+[xeno-os ]# echo KERNEL_UNAME=$(uname -r) ARCH=$(uname -m)
+KERNEL_UNAME=7.4.0-rc7 ARCH=x86_64
+[xeno-os ]# echo PID1_COMM=$(cat /proc/1/comm)
+PID1_COMM=init
+[xeno-os ]# echo DESKTOP_PID=$(pidof xeno-desktop)
+DESKTOP_PID=74
+[xeno-os ]# cat /var/log/xeno/desktop.log
+[xeno-desktop] initialized display 1280x800 (DRM/KMS crtc=40 conn=41)
+[xeno-desktop] opened 2 evdev input devices
+[xeno-desktop] splash started (charcoal minimal, drm=1280x800 (DRM/KMS crtc=40 conn=41))
+[xeno-desktop] splash transitioned -> desktop active in 755ms (services=3)
+[xeno-desktop] hotplugged 3 evdev input device(s) (total=5)
+[xeno-os ]# echo DRM_NODES=$(ls /dev/dri 2>/dev/null | tr '\n' ' ')
+DRM_NODES=card0 renderD128
+[xeno-os ]# echo EVDEV_COUNT=$(ls /dev/input/event* 2>/dev/null | wc -l)
+EVDEV_COUNT=5
+[xeno-os ]# echo DMESG_VIRTIO_GPU=$(dmesg | grep -iE 'virtio.*gpu|\[drm\]' | hea
+d -n 6 | tr '\n' ';')
+DMESG_VIRTIO_GPU=[ 0.193637] [drm] pci: virtio-gpu-pci detected at 0000:00:02.0;[ 0.193854] [drm] features: -virgl +edid -resource_blob -host_visible;[ 0.193855] [drm] features: -context_init -blob_alignment;[ 0.194608] [drm] number of scanouts: 1;[ 0.194616] [drm] number of cap sets: 0;[ 0.196682] virtio-pci 0000:00:02.0: [drm] [PLANE:35:plane-0] pixel format with alpha exposed but blend mode not setup. Please fix.;
+[xeno-os ]# echo DMESG_PANICS=$(dmesg | grep -cE 'Kernel panic|Oops:|BUG:')
+DMESG_PANICS=0
+[xeno-os ]# echo DMESG_DRM_ERRORS=$(dmesg | grep -ciE 'drm.*error|\*ERROR\*')
+DMESG_DRM_ERRORS=0
+[xeno-os ]# xeno-svcd status
+SERVICE          USER       STATE      PID      DESCRIPTION
+xeno-logd        xenosvc    active     77       Xeno Logging Service
+xeno-monitord    xenosvc    active     79       Xeno System Monitoring Service
+xeno-secmon      xenosvc    active     80       Xeno Security Monitoring Service
+[xeno-os ]# cat /run/xeno/secmon.status 2>/dev/null || echo SECMON=MISSING
+secmon_uid=1000
+auth_failures=0
+failed_services=0
+suspicious_tmp_exec=0
+config_drift=0
+[xeno-os ]# xeno-hal
+=== XENO OS Hardware Abstraction Layer (xeno-hal) ===
+HAL_CPU=QEMU Virtual CPU version 2.5+ (2 cores)
+HAL_RAM=68 / 1968 MiB (3.5%)
+HAL_BATTERY=Unavailable: No battery detected
+HAL_SLEEP_STATES=freeze,mem,disk
+HAL_BACKLIGHT=Unavailable: No backlight device
+HAL_DRM_CONNECTORS=1
+  DRM card0-Virtual-1 status=connected modes=1280x800,5120x2160,4096x2160,3840x2160,3840x2160,3840x2160,1920x1440,2560x1080
+HAL_AUDIO=Unavailable: No audio cards or PipeWire
+HAL_WIFI=Unavailable: No Wi-Fi adapter
+HAL_BLUETOOTH=Unavailable: No Bluetooth adapter
+HAL_INPUT_COUNT=5
+  INPUT input0 [Power Button] Power Button
+  INPUT input1 [Keyboard] AT Translated Set 2 keyboard
+  INPUT input3 [Mouse] ImExPS/2 Generic Explorer Mouse
+  INPUT input4 [Keyboard] QEMU QEMU USB Keyboard
+  INPUT input5 [Tablet] QEMU QEMU USB Tablet
+HAL_USB_COUNT=4
+  USB 1-1 0627:0001 QEMU USB Keyboard
+  USB 1-2 0627:0001 QEMU USB Tablet
+  USB usb1 1d6b:0002 xHCI Host Controller
+  USB usb2 1d6b:0003 xHCI Host Controller
+HAL_THERMAL_COUNT=0
+HAL_DAEMONS=active:0/6 dbus=false nm=false bluez=false pipewire=false upower=false udev=false
+[xeno-os ]# echo KGI_''DONE_99
+KGI_DONE_99

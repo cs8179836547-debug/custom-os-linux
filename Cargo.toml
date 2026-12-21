@@ -2,11 +2,17 @@
 resolver = "3"
 members = [
     "userspace/xeno-core",
+    "userspace/xeno-hal",
+    "userspace/xeno-ipc",
+    "userspace/xeno-pkg",
+    "userspace/xeno-installer",
     "userspace/custom-init",
     "userspace/xenoctl",
     "userspace/xeno-desktop",
     "system-services/xeno-svcd",
+    "system-services/xeno-sysbusd",
     "security/xeno-sec",
+    "tools/xeno-bugreport",
 ]
 
 [profile.release]

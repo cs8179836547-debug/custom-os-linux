@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=App Center
+Comment=Install, verify, update and remove Xeno OS applications
+Exec=/usr/bin/xeno-pkg list
+Categories=System;Utilities;
+X-Xeno-Id=appcenter
+X-Xeno-Favorite=true

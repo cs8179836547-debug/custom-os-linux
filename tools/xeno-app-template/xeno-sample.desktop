@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sample App
+Comment=Starter Rust application built with the Xeno OS SDK
+Exec=/usr/local/bin/xeno-sample-app
+Categories=Development;
+X-Xeno-Id=xeno-sample-app
+X-Xeno-Favorite=false

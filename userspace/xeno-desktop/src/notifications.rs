@@ -58,8 +58,4 @@ impl NotificationCenter {
             }
         }
     }
-
-    pub fn active_toasts(&self) -> Vec<&Notification> {
-        self.history.iter().filter(|n| n.ticks_left > 0).take(2).collect()
-    }
 }

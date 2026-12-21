@@ -1,0 +1,15 @@
+id=xeno-sample-app
+name=Sample App
+version=1.0.0
+category=Development
+description=Starter Rust application built with the Xeno OS SDK template
+publisher=Xeno Community
+source=local-bundle
+format=xpkg
+payload=xeno-sample-app-1.0.0.xpkg
+size_kb=2
+deps=xeno-core-libs
+permissions=notifications
+exec=/usr/local/share/xeno-apps/xeno-sample-app/app.txt
+autostart=false
+install_script=none

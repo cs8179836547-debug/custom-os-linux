@@ -3,8 +3,9 @@ use std::env;
 use std::io::{self, Read};
 use std::path::Path;
 
+use xeno_core::log::{self, Level};
 use xeno_core::{net, security};
-use xeno_sec::{auth, firewall, fs_guard, monitor, sandbox, users};
+use xeno_sec::{auth, firewall, fs_guard, integrity, monitor, privacy, sandbox, users};
 
 fn read_stdin_line() -> io::Result<String> {
     let mut s = String::new();
@@ -90,8 +91,27 @@ fn cmd_auth(args: &[String]) -> i32 {
                     1
                 })
         }
+        "reset-password" => {
+            if security::current_euid() != 0 {
+                eprintln!("PERMISSION_DENIED: password reset requires root (UID 0)");
+                return 1;
+            }
+            let Some(user) = args.get(1) else { return 2; };
+            let Ok(pass) = read_stdin_line() else { return 1; };
+            match auth::set_user_password(shadow, user, &pass) {
+                Ok(()) => {
+                    let _ = log::append_log(log_dir, "security.log", Level::Info, "xeno-sec", &format!("password_reset user={user} by_uid=0"));
+                    println!("RESET_OK user={user} lockout_cleared=true algo=yescrypt");
+                    0
+                }
+                Err(e) => {
+                    eprintln!("reset-password error: {e}");
+                    1
+                }
+            }
+        }
         _ => {
-            eprintln!("usage: xeno-sec auth <set-password|login|verify-session|logout|lock|unlock|disable>");
+            eprintln!("usage: xeno-sec auth <set-password|reset-password|login|verify-session|logout|lock|unlock|disable>");
             2
         }
     }
@@ -249,6 +269,93 @@ fn cmd_kernel_audit() -> i32 {
     0
 }
 
+fn cmd_privacy(args: &[String]) -> i32 {
+    let sub = args.first().map(String::as_str).unwrap_or("status");
+    let cfg = Path::new(privacy::DEFAULT_PRIVACY_CONFIG);
+    let perms = Path::new("/etc/xeno/apps/permissions.conf");
+    let autostart = Path::new("/etc/xeno/apps/autostart.conf");
+    match sub {
+        "status" => {
+            let s = privacy::PrivacySnapshot::probe(cfg, perms, autostart);
+            println!("MIC={} policy_blocked={}", s.mic_label(), s.mic_policy_blocked);
+            println!("CAMERA={} policy_blocked={}", s.camera_label(), s.camera_policy_blocked);
+            println!("LOCATION={} policy_blocked={}", s.location_label(), s.location_policy_blocked);
+            println!("SOCKETS_TCP_LISTEN={} SOCKETS_UDP={}", s.listening_tcp, s.listening_udp);
+            println!("ACTIVE_DAEMONS={} AUTOSTART_APPS={}", s.active_daemons, s.autostart_apps.len());
+            for (app, p) in s.app_permissions {
+                println!("APP_PERM_{}={}", app.to_ascii_uppercase().replace('-', "_"), p);
+            }
+            0
+        }
+        "set" => {
+            let (Some(sensor), Some(mode)) = (args.get(1), args.get(2)) else {
+                eprintln!("usage: xeno-sec privacy set <mic|camera|location> <allow|block>");
+                return 2;
+            };
+            let blocked = match mode.as_str() {
+                "block" => true,
+                "allow" => false,
+                _ => { eprintln!("mode must be allow or block"); return 2; }
+            };
+            match privacy::set_privacy_policy(cfg, sensor, blocked) {
+                Ok(()) => {
+                    let log_dir = Path::new(xeno_core::log::DEFAULT_LOG_DIR);
+                    let _ = log::append_log(log_dir, "security.log", Level::Info, "xeno-sec", &format!("privacy_policy sensor={sensor} blocked={blocked}"));
+                    println!("PRIVACY_SET {sensor}={mode}");
+                    0
+                }
+                Err(e) => { eprintln!("privacy error: {e}"); 1 }
+            }
+        }
+        _ => 2,
+    }
+}
+
+fn cmd_fim(args: &[String]) -> i32 {
+    let sub = args.first().map(String::as_str).unwrap_or("check");
+    let baseline = Path::new(integrity::DEFAULT_BASELINE_PATH);
+    match sub {
+        "init" => match integrity::create_baseline(baseline, &integrity::CRITICAL_FILES) {
+            Ok(n) => { println!("FIM_INIT_OK files={n}"); 0 }
+            Err(e) => { eprintln!("fim init error: {e}"); 1 }
+        },
+        "check" => match integrity::verify_baseline(baseline) {
+            Ok(r) => {
+                println!("FIM_CHECK={} checked={} ok={} modified={} missing={}", if r.clean() { "PASS" } else { "FAIL" }, r.checked, r.ok, r.modified.len(), r.missing.len());
+                for m in &r.modified { println!("FIM_MODIFIED={m}"); }
+                for m in &r.missing { println!("FIM_MISSING={m}"); }
+                if r.clean() { 0 } else { 1 }
+            }
+            Err(e) => { eprintln!("fim check error: {e}"); 1 }
+        },
+        _ => 2,
+    }
+}
+
+fn cmd_report() -> i32 {
+    println!("=== XENO OS SECURITY REPORT ===");
+    println!("AUTH_ALGO=yescrypt (libxcrypt; Argon2id deferred - libargon2/argon2 CLI absent)");
+    let priv_s = privacy::PrivacySnapshot::probe(
+        Path::new(privacy::DEFAULT_PRIVACY_CONFIG),
+        Path::new("/etc/xeno/apps/permissions.conf"),
+        Path::new("/etc/xeno/apps/autostart.conf"),
+    );
+    println!("MIC={} CAMERA={} LOCATION={}", priv_s.mic_label(), priv_s.camera_label(), priv_s.location_label());
+    println!("TCP_LISTEN={} UDP_SOCKETS={} DAEMONS={}", priv_s.listening_tcp, priv_s.listening_udp, priv_s.active_daemons);
+    if let Ok(r) = integrity::verify_baseline(Path::new(integrity::DEFAULT_BASELINE_PATH)) {
+        println!("FIM={} ({}/{})", if r.clean() { "PASS" } else { "FAIL" }, r.ok, r.checked);
+    } else {
+        println!("FIM=UNINITIALIZED");
+    }
+    let (nft_bin, ipt_proc, pol_ok) = firewall::check_firewall_capabilities();
+    println!("FW nft_bin={nft_bin} ipt_tables={ipt_proc} policy_file={pol_ok}");
+    for (k, v) in firewall::check_kernel_security_status() {
+        println!("KERNEL_{k}={v}");
+    }
+    println!("LUKS2_TOOL=absent (host/initramfs guide at documentation/SECURITY/LUKS2-AND-SECUREBOOT-GUIDE.md)");
+    0
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     let sub = args.get(1).map(String::as_str).unwrap_or("help");
@@ -260,6 +367,9 @@ fn main() {
         "sandbox" => cmd_sandbox(rest),
         "fs-audit" => cmd_fs_audit(rest),
         "fw" => cmd_fw(rest),
+        "privacy" => cmd_privacy(rest),
+        "fim" => cmd_fim(rest),
+        "report" => cmd_report(),
         "kernel-audit" => cmd_kernel_audit(),
         "secmon" => {
             let mode = rest.first().map(String::as_str).unwrap_or("once");
@@ -272,7 +382,7 @@ fn main() {
             }
         }
         _ => {
-            eprintln!("usage: xeno-sec <auth|user|group|sandbox|fs-audit|fw|secmon|kernel-audit>");
+            eprintln!("usage: xeno-sec <auth|user|group|sandbox|fs-audit|fw|privacy|fim|report|secmon|kernel-audit>");
             2
         }
     };

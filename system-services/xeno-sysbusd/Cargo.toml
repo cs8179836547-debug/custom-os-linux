@@ -1,0 +1,11 @@
+[package]
+name = "xeno-sysbusd"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+xeno-core = { path = "../../userspace/xeno-core" }
+xeno-hal = { path = "../../userspace/xeno-hal" }
+xeno-ipc = { path = "../../userspace/xeno-ipc" }
+xeno-pkg = { path = "../../userspace/xeno-pkg" }
+xeno-sec = { path = "../../security/xeno-sec" }

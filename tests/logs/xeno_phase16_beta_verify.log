@@ -1,0 +1,78 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001H[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU DVD-ROM QM00001 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Primary,Master,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU DVD-ROM QM00001 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Primary,Master,0x0)
+[0m[30m[40m[2J[001;001H[0m[37m[40m[002;070HGNU GRUB  version 2.14
+
+
+[004;002H┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐[005;002H│[005;159H│[006;002H│[006;159H│[007;002H│[007;159H│[008;002H│[008;159H│[009;002H│[009;159H│[010;002H│[010;159H│[011;002H│[011;159H│[012;002H│[012;159H│[013;002H│[013;159H│[014;002H│[014;159H│[015;002H│[015;159H│[016;002H│[016;159H│[017;002H│[017;159H│[018;002H│[018;159H│[019;002H│[019;159H│[020;002H│[020;159H│[021;002H│[021;159H│[022;002H│[022;159H│[023;002H│[023;159H│[024;002H│[024;159H│[025;002H│[025;159H│[026;002H│[026;159H│[027;002H│[027;159H│[028;002H│[028;159H│[029;002H│[029;159H│[030;002H│[030;159H│[031;002H│[031;159H│[032;002H│[032;159H│[033;002H│[033;159H│[034;002H│[034;159H│[035;002H│[035;159H│[036;002H└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘[037;002H[038;002H     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                          
+
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line.                                             [005;160H [0m[30m[47m[005;003H*Xeno OS 1.5.0-beta.1 (BETA - Not Stable)                                                                                                                   [0m[37m[40m[005;158H[006;003H Xeno OS 1.5.0-beta.1 (Beta Verification Suite)                                                                                                             [006;158H[007;003H XENO Recovery Environment                                                                                                                                  [007;158H[008;003H                                                                                                                                                            [008;158H[009;003H                                                                                                                                                            [009;158H[010;003H                                                                                                                                                            [010;158H[011;003H                                                                                                                                                            [011;158H[012;003H                                                                                                                                                            [012;158H[013;003H                                                                                                                                                            [013;158H[014;003H                                                                                                                                                            [014;158H[015;003H                                                                                                                                                            [015;158H[016;003H                                                                                                                                                            [016;158H[017;003H                                                                                                                                                            [017;158H[018;003H                                                                                                                                                            [018;158H[019;003H                                                                                                                                                            [019;158H[020;003H                                                                                                                                                            [020;158H[021;003H                                                                                                                                                            [021;158H[022;003H                                                                                                                                                            [022;158H[023;003H                                                                                                                                                            [023;158H[024;003H                                                                                                                                                            [024;158H[025;003H                                                                                                                                                            [025;158H[026;003H                                                                                                                                                            [026;158H[027;003H                                                                                                                                                            [027;158H[028;003H                                                                                                                                                            [028;158H[029;003H                                                                                                                                                            [029;158H[030;003H                                                                                                                                                            [030;158H[031;003H                                                                                                                                                            [031;158H[032;003H                                                                                                                                                            [032;158H[033;003H                                                                                                                                                            [033;158H[034;003H                                                                                                                                                            [034;158H[035;003H                                                                                                                                                            [035;158H[035;160H [005;158H[040;001H   The highlighted entry will be executed automatically in 2s.                                                                                                 [005;158H[040;001H                                                                                                                                                               [041;001H                                                                                                                                                               [005;158H[005;003H Xeno OS 1.5.0-beta.1 (BETA - Not Stable)                                                                                                                   [005;158H[0m[30m[47m[006;003H*Xeno OS 1.5.0-beta.1 (Beta Verification Suite)                                                                                                             [0m[37m[40m[006;158H[0m[30m[40m[2J[001;001H[0m[37m[40m[0m[30m[40m[2J[001;001H[0m[37m[40m[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-beta
+[custom-init] running test script: /etc/tests/xeno_phase16_suite.sh
+[custom-init] started supervised child pid=73 (/bin/sh)
+=== XENO_BETA1_VERIFY_START ===
+BETA_BOOT_UPTIME_SECS=0.59
+lo is up
+VERSION_ID="1.5.0-beta.1"
+KERNEL_RELEASE=7.4.0-rc7
+SERVICE          USER       STATE      PID      DESCRIPTION
+xeno-logd        xenosvc    active     76       Xeno Logging Service
+xeno-monitord    xenosvc    active     77       Xeno System Monitoring Service
+xeno-secmon      xenosvc    active     78       Xeno Security Monitoring Service
+xeno-sysbusd     xenosvc    active     79       Xeno System Bus and 12 Desktop Services
+SYSBUSD_SVC_DISPLAY=DISPLAY_OK
+SYSBUSD_SVC_AUDIO=AUDIO_OK
+SYSBUSD_SVC_NETWORK=NETWORK_OK
+SYSBUSD_SVC_BLUETOOTH=BT_OK
+SYSBUSD_SVC_POWER=POWER_OK
+SYSBUSD_SVC_USB=USB_OK
+SYSBUSD_SVC_INPUT=INPUT_OK
+SYSBUSD_SVC_MONITOR=MONITOR_OK
+SYSBUSD_SVC_NOTIFY=NOTIFY_OK
+SYSBUSD_SVC_SESSION=SESSION_OK
+SYSBUSD_SVC_PACKAGES=PKG_OK
+SYSBUSD_SVC_PRIVACY=PRIVACY_OK
+SYSBUSD_POLICY_DENY_SLEEP=PASS
+SYSBUSD_POLICY_DENY_PKG_INSTALL=PASS
+SYSBUSD_SELFTEST=PASS (12/12 services)
+SYSBUSD_SELFTEST=PASS
+FIM_CHECK=PASS checked=7 ok=7 modified=0 missing=0
+FIM_CLEAN=PASS
+PKG_SELFTEST=PASS catalog=8 installed=2 updates=1
+OK: install xeno-calc@1.0.0
+OK: removed xeno-calc@1.0.0
+PKG_ROUNDTRIP=PASS
+INSTALLER_SELFTEST=PASS arch=true uefi=true ram_mib=1968 disks=3
+MEDIA_VERIFY=PASS
+INST_DISK_COUNT=3
+  DISK sr0 [Optical] 36 MiB removable=true hosts_root=false model=QEMU DVD-ROM parts=
+  DISK sr1 [Optical] 1023 MiB removable=true hosts_root=false model=QEMU DVD-ROM parts=
+  DISK vda [VirtIO] 2048 MiB removable=false hosts_root=false model=vda parts=vda1,vda2
+INSTALL_STAGED=PASS steps=dirs_created,config_written,user_created,bootloader_cfg,complete
+RECOVERY_RESTORE=PASS restored /tmp/xeno-target-root/etc/xeno/xeno.conf from backup
+BUGREPORT_SELFTEST=PASS
+REDACT_CHECK=PASS
+BUGREPORT_SAVED=/tmp/beta_bug.md
+BUGREPORT_PRIVACY=PASS
+BENCH_HOME_MS_PER_FRAME=0.88 (1132.5 FPS)
+BENCH_WINDOW_MS_PER_FRAME=5.22 (191.4 FPS)
+DESKTOP_AUTOTEST_EXIT=0
+GUI_EXIT=0
+[xeno-desktop] initialized display 1280x800 (DRM/KMS crtc=40 conn=41)
+[xeno-desktop] opened 5 evdev input devices
+[xeno-desktop] splash started (charcoal minimal, drm=1280x800 (DRM/KMS crtc=40 conn=41))
+[xeno-desktop] sysbus connected=true services=12/12
+[xeno-desktop] splash transitioned -> desktop active in 3010ms (services=3)
+[xeno-desktop] exited cleanly
+BETA_SVC_RECOVERY=PASS
+DMESG_PANICS=0
+=== XENO_BETA1_VERIFY_END ===
+[custom-init] primary pid=73 exited code=Some(0) sig=None
+[custom-init] test script finished with code=0
+[custom-init] powering off cleanly
+[    8.531522] reboot: Power down

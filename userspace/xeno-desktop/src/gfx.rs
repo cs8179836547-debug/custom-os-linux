@@ -269,8 +269,8 @@ impl Canvas {
             }
         }
 
-        let eff_alpha = (tint_alpha as f32 * op) as u32;
-        let inv_t = 255 - eff_alpha;
+        let eff_alpha = ((tint_alpha as f32 * op) * 256.0 / 255.0).round() as u32;
+        let inv_t = 256 - eff_alpha;
         let tr = ((tint >> 16) & 0xff) * eff_alpha;
         let tg = ((tint >> 8) & 0xff) * eff_alpha;
         let tb = (tint & 0xff) * eff_alpha;
@@ -279,61 +279,68 @@ impl Canvas {
         let hf = h as f32;
         let rf = r.min(wf * 0.5).min(hf * 0.5).max(0.0);
         let ri = rf.ceil() as i32;
+        // Pre-allocate once per window instead of per-pixel float math and /255 divides
+        let mut row_tint = vec![(0u32, 0u32, 0u32); bw];
+        let win_op_a = (op * 256.0).round() as u32;
 
         for py in y0..y1 {
             let ly = (py - y) as f32 + 0.5;
             let vfrac = (ly / hf).clamp(0.0, 1.0);
-            // Smooth liquid-glass top specular sheen + subtle diagonal gloss
-            let sheen = (((1.0 - vfrac).powi(3) * 34.0) * op) as u32;
+            // Smooth liquid-glass top specular sheen (computed once per row)
+            let sheen = (((1.0 - vfrac).powi(3) * 34.0) * op * 256.0 / 255.0).round() as u32;
+            let sinv = 256 - sheen;
             let row_off = py as usize * self.width;
-            let fy = (py - y0) as f32 * 0.25;
-            let y_i = (fy as usize).min(bh - 1);
+            let dy_sub = (py - y0) as usize;
+            let y_i = (dy_sub >> 2).min(bh - 1);
             let y_n = (y_i + 1).min(bh - 1);
-            let ty = ((fy - y_i as f32) * 256.0) as u32;
+            let ty = ((dy_sub & 3) as u32) << 6; // 0, 64, 128, 192
             let ity = 256 - ty;
             let s_row0 = y_i * bw;
             let s_row1 = y_n * bw;
+
+            // Compute vertically-interpolated + tinted + sheened values once per 4px block column
+            for bx in 0..bw {
+                let c0 = small[s_row0 + bx];
+                let c1 = small[s_row1 + bx];
+                let br = (c0.0 * ity + c1.0 * ty) >> 8;
+                let bg = (c0.1 * ity + c1.1 * ty) >> 8;
+                let bb = (c0.2 * ity + c1.2 * ty) >> 8;
+                let mut gr = (tr + br * inv_t) >> 8;
+                let mut gg = (tg + bg * inv_t) >> 8;
+                let mut gb = (tb + bb * inv_t) >> 8;
+                if sheen > 0 {
+                    gr = (0xbf * sheen + gr * sinv) >> 8;
+                    gg = (0xdb * sheen + gg * sinv) >> 8;
+                    gb = (0xfe * sheen + gb * sinv) >> 8;
+                }
+                row_tint[bx] = (gr, gg, gb);
+            }
+
             let is_corner_row = (py - y) < ri || (y + h - 1 - py) < ri;
             let mid_l = (x + ri).max(x0);
             let mid_r = (x + w - ri).min(x1);
 
             let apply_px = |px: i32, buf: &mut [u32], cov_f: f32| {
-                let fx = (px - x0) as f32 * 0.25;
-                let x_i = (fx as usize).min(bw - 1);
+                let dx_sub = (px - x0) as usize;
+                let x_i = (dx_sub >> 2).min(bw - 1);
                 let x_n = (x_i + 1).min(bw - 1);
-                let tx = ((fx - x_i as f32) * 256.0) as u32;
+                let tx = ((dx_sub & 3) as u32) << 6;
                 let itx = 256 - tx;
-                let c00 = small[s_row0 + x_i];
-                let c10 = small[s_row0 + x_n];
-                let c01 = small[s_row1 + x_i];
-                let c11 = small[s_row1 + x_n];
-                let r0 = (c00.0 * itx + c10.0 * tx) >> 8;
-                let g0 = (c00.1 * itx + c10.1 * tx) >> 8;
-                let b0 = (c00.2 * itx + c10.2 * tx) >> 8;
-                let r1 = (c01.0 * itx + c11.0 * tx) >> 8;
-                let g1 = (c01.1 * itx + c11.1 * tx) >> 8;
-                let b1 = (c01.2 * itx + c11.2 * tx) >> 8;
-                let bl = ((r0 * ity + r1 * ty) >> 8, (g0 * ity + g1 * ty) >> 8, (b0 * ity + b1 * ty) >> 8);
-                // Mix smoothly blurred glass with sapphire tint
-                let mut gr = (tr + bl.0 * inv_t) / 255;
-                let mut gg = (tg + bl.1 * inv_t) / 255;
-                let mut gb = (tb + bl.2 * inv_t) / 255;
-                if sheen > 0 {
-                    let sinv = 255 - sheen;
-                    gr = (0xbf * sheen + gr * sinv) / 255;
-                    gg = (0xdb * sheen + gg * sinv) / 255;
-                    gb = (0xfe * sheen + gb * sinv) / 255;
-                }
-                let a = (cov_f * op * 255.0) as u32;
+                let c0 = row_tint[x_i];
+                let c1 = row_tint[x_n];
+                let gr = (c0.0 * itx + c1.0 * tx) >> 8;
+                let gg = (c0.1 * itx + c1.1 * tx) >> 8;
+                let gb = (c0.2 * itx + c1.2 * tx) >> 8;
                 let idx = row_off + px as usize;
-                if a >= 253 {
+                if cov_f >= 0.995 && win_op_a >= 254 {
                     buf[idx] = (gr << 16) | (gg << 8) | gb;
                 } else {
-                    let inv = 255 - a;
+                    let a = ((cov_f * win_op_a as f32) as u32).min(256);
+                    let inv = 256 - a;
                     let orig = buf[idx];
-                    let rr = (gr * a + ((orig >> 16) & 0xff) * inv) / 255;
-                    let gg2 = (gg * a + ((orig >> 8) & 0xff) * inv) / 255;
-                    let bb2 = (gb * a + (orig & 0xff) * inv) / 255;
+                    let rr = (gr * a + ((orig >> 16) & 0xff) * inv) >> 8;
+                    let gg2 = (gg * a + ((orig >> 8) & 0xff) * inv) >> 8;
+                    let bb2 = (gb * a + (orig & 0xff) * inv) >> 8;
                     buf[idx] = (rr << 16) | (gg2 << 8) | bb2;
                 }
             };
@@ -664,12 +671,56 @@ impl Canvas {
                 self.pixels[off + x] = row_c;
             }
         }
+        // Clean HyperOS-inspired minimal architectural backdrop (Dark, Light, & High-Contrast aware)
+        if wp == WallpaperKind::HyperMinimal {
+            if theme.kind == crate::theme::ThemeKind::HighContrast {
+                return;
+            }
+            let cx = w as f32 * 0.62;
+            let cy = h as f32 * 0.38;
+            let max_r = h as f32 * 0.78;
+            let bloom_col = if theme.is_light { 0xffffff } else { 0x3b5b8a };
+            let bloom_max = if theme.is_light { 96.0 } else { 48.0 };
+            for y in 0..h {
+                for x in 0..w {
+                    let dx = x as f32 - cx;
+                    let dy = y as f32 - cy;
+                    let d = (dx * dx + dy * dy).sqrt();
+                    if d < max_r {
+                        let fall = (1.0 - d / max_r).powi(2);
+                        let a = (fall * bloom_max) as u8;
+                        self.blend_px(x as i32, y as i32, bloom_col, a);
+                    }
+                }
+            }
+            // Subtle architectural diagonal horizon sweep (no neon, no glow)
+            let arc_cx = w as f32 * 0.50;
+            let arc_cy = h as f32 * 1.48;
+            let arc_r = h as f32 * 1.18;
+            let arc_fill = if theme.is_light { 0xd0d9e8 } else { 0x242c3b };
+            let arc_rim = if theme.is_light { 0xffffff } else { 0x5d7294 };
+            for y in 0..h {
+                for x in 0..w {
+                    let dx = x as f32 - arc_cx;
+                    let dy = y as f32 - arc_cy;
+                    let d = (dx * dx + dy * dy).sqrt();
+                    if d < arc_r {
+                        self.blend_px(x as i32, y as i32, arc_fill, if theme.is_light { 78 } else { 92 });
+                        if arc_r - d < 1.6 {
+                            self.blend_px(x as i32, y as i32, arc_rim, if theme.is_light { 145 } else { 65 });
+                        }
+                    }
+                }
+            }
+            return;
+        }
+
         // Procedural luminous silk wave ribbons
         let waves = match wp {
             WallpaperKind::XenoSilkWave => vec![(0.62, 0.14, 1.3, 0x0088ff), (0.68, 0.18, 1.7, 0x38bdf8), (0.55, 0.11, 2.1, 0x1d4ed8)],
             WallpaperKind::DeepNebula => vec![(0.58, 0.15, 1.4, 0x3b82f6), (0.72, 0.12, 1.9, 0x60a5fa)],
             WallpaperKind::CyberGrid => vec![(0.60, 0.10, 1.5, 0x06b6d4)],
-            WallpaperKind::MinimalMidnight => vec![],
+            WallpaperKind::MinimalMidnight | WallpaperKind::HyperMinimal => vec![],
         };
         for (base_f, amp_f, freq, col) in waves {
             for x in 0..w {

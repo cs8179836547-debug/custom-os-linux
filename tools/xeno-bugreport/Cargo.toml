@@ -1,0 +1,14 @@
+[package]
+name = "xeno-bugreport"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "xeno_bugreport"
+path = "src/lib.rs"
+
+[[bin]]
+name = "xeno-bugreport"
+path = "src/main.rs"
+
+[dependencies]

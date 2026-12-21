@@ -1,0 +1,45 @@
+[custom-init] Xeno / Custom Linux OS Rust init starting (pid=1)
+[custom-init] mounted proc on /proc
+[custom-init] mounted sysfs on /sys
+[custom-init] mounted devtmpfs on /dev
+[custom-init] mounted tmpfs on /tmp
+[custom-init] mounted tmpfs on /run
+[custom-init] mounted devpts on /dev/pts
+[custom-init] hostname set to xeno-os
+[custom-init] running test script: /etc/tests/xeno_phase8_suite.sh
+[custom-init] started supervised child pid=72 (/bin/sh)
+=== XENO_PHASE8_START ===
+SERVICE          USER       STATE      PID      DESCRIPTION
+xeno-logd        xenosvc    active     75       Xeno Logging Service
+xeno-monitord    xenosvc    active     76       Xeno System Monitoring Service
+xeno-secmon      xenosvc    active     77       Xeno Security Monitoring Service
+xeno-sysbusd     xenosvc    active     78       Xeno System Bus and 10 Desktop Services
+SYSBUSD_UID=1000
+SYSBUS_SOCK=PRESENT
+SYSBUS_SOCK_MODE=srw-rw----
+SYSBUSD_SVC_DISPLAY=DISPLAY_OK
+SYSBUSD_SVC_AUDIO=AUDIO_OK
+SYSBUSD_SVC_NETWORK=NETWORK_OK
+SYSBUSD_SVC_BLUETOOTH=BT_OK
+SYSBUSD_SVC_POWER=POWER_OK
+SYSBUSD_SVC_USB=USB_OK
+SYSBUSD_SVC_INPUT=INPUT_OK
+SYSBUSD_SVC_MONITOR=MONITOR_OK
+SYSBUSD_SVC_NOTIFY=NOTIFY_OK
+SYSBUSD_SVC_SESSION=SESSION_OK
+SYSBUSD_POLICY_DENY_SLEEP=PASS
+SYSBUSD_SELFTEST=PASS (10/10 services)
+DBUS_POLICY_STAGED=yes
+POLKIT_POLICY_STAGED=yes
+GUI_EXIT=0
+[xeno-desktop] initialized display 1280x800 (DRM/KMS crtc=40 conn=41)
+[xeno-desktop] opened 5 evdev input devices
+[xeno-desktop] splash started (charcoal minimal, drm=1280x800 (DRM/KMS crtc=40 conn=41))
+[xeno-desktop] sysbus connected=true services=10/10
+[xeno-desktop] exited cleanly
+DMESG_PANICS=0
+=== XENO_PHASE8_END ===
+[custom-init] primary pid=72 exited code=Some(0) sig=None
+[custom-init] test script finished with code=0
+[custom-init] powering off cleanly
+[    6.572041] reboot: Power down

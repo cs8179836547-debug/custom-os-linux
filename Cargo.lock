@@ -7,6 +7,10 @@ name = "custom-init"
 version = "0.1.0"
 
 [[package]]
+name = "xeno-bugreport"
+version = "0.1.0"
+
+[[package]]
 name = "xeno-core"
 version = "0.1.0"
 
@@ -15,7 +19,31 @@ name = "xeno-desktop"
 version = "0.1.0"
 dependencies = [
  "xeno-core",
+ "xeno-hal",
+ "xeno-installer",
+ "xeno-ipc",
+ "xeno-pkg",
+ "xeno-sec",
 ]
+
+[[package]]
+name = "xeno-hal"
+version = "0.1.0"
+dependencies = [
+ "xeno-core",
+]
+
+[[package]]
+name = "xeno-installer"
+version = "0.1.0"
+
+[[package]]
+name = "xeno-ipc"
+version = "0.1.0"
+
+[[package]]
+name = "xeno-pkg"
+version = "0.1.0"
 
 [[package]]
 name = "xeno-sec"
@@ -29,6 +57,17 @@ name = "xeno-svcd"
 version = "0.1.0"
 dependencies = [
  "xeno-core",
+]
+
+[[package]]
+name = "xeno-sysbusd"
+version = "0.1.0"
+dependencies = [
+ "xeno-core",
+ "xeno-hal",
+ "xeno-ipc",
+ "xeno-pkg",
+ "xeno-sec",
 ]
 
 [[package]]

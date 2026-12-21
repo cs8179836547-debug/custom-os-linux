@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Xeno OS 1.0.0-rc1 — Official Documentation & Release Portal</title>
+  <style>
+    :root { --bg:#111318; --card:#1a1e26; --bdr:#2e3440; --txt:#f4f4f6; --muted:#9ca3af; --acc:#3b82f6; --warn:#d99b26; --ok:#2fa873; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:15px/1.6 system-ui,-apple-system,"Noto Sans",sans-serif; background:var(--bg); color:var(--txt); }
+    header { max-width:960px; margin:0 auto; padding:56px 24px 28px; border-bottom:1px solid var(--bdr); }
+    .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:#2b2313; color:var(--warn); border:1px solid #594418; }
+    h1 { margin:12px 0 8px; font-size:36px; letter-spacing:-0.02em; }
+    main { max-width:960px; margin:0 auto; padding:28px 24px 64px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-top:20px; }
+    .card { background:var(--card); border:1px solid var(--bdr); border-radius:16px; padding:20px; text-decoration:none; color:inherit; transition:border-color .15s; }
+    .card:hover { border-color:var(--acc); }
+    .card h3 { margin:0 0 6px; font-size:17px; color:#fff; }
+    .card p { margin:0; font-size:13.5px; color:var(--muted); }
+    pre { background:#0c0e13; border:1px solid var(--bdr); border-radius:12px; padding:14px; overflow:auto; font-size:13px; color:#d4d4d8; }
+    footer { max-width:960px; margin:0 auto; padding:20px 24px 48px; color:var(--muted); font-size:13px; border-top:1px solid var(--bdr); }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="badge">1.0.0-rc1 — RELEASE GATE PENDING</span>
+    <h1>乂 &nbsp;Xeno OS 1.0.0-rc1</h1>
+    <p style="color:var(--muted);margin:0;">12-crate zero-warning Rust userspace on official Linux 7.4.0-rc7 (x86_64, CONFIG_RUST=y). Reproducible initramfs, full Hyper Charcoal / Hyper Light / High-Contrast parity, and transparent GO/NO-GO release gate.</p>
+  </header>
+  <main>
+    <h2>Documentation</h2>
+    <div class="grid">
+      <a class="card" href="../BETA/USER-GUIDE.md"><h3>User Guide</h3><p>Checksum verification, QEMU boot, installer, keyboard shortcuts, App Center, and recovery.</p></a>
+      <a class="card" href="../BETA/DEVELOPER-GUIDE.md"><h3>Developer Guide</h3><p>12-crate workspace layout, IPC/HAL/pkg/installer APIs, and reproducible build steps.</p></a>
+      <a class="card" href="../BETA/HARDWARE-GUIDE.md"><h3>Hardware Guide</h3><p>Tested QEMU guest, host AMD probe, kernel config gaps, and unsupported devices.</p></a>
+      <a class="card" href="../BETA/SECURITY-GUIDE.md"><h3>Security Guide</h3><p>yescrypt auth, UID 1000 isolation, SHA-256 FIM, privacy policy, and diagnostic redaction.</p></a>
+      <a class="card" href="../BETA/BETA-TESTING-PROGRAMME.md"><h3>Testing Programme</h3><p>10 test categories, P0–P3 severities, feedback loop, and Beta exit criteria.</p></a>
+      <a class="card" href="../BETA/BUG-REPORT-TEMPLATE.md"><h3>Bug Report Template</h3><p>Privacy-safe issue submission template paired with <code>xeno-bugreport</code>.</p></a>
+    </div>
+    <h2 style="margin-top:34px;">Release Candidate Artifacts &amp; Verification</h2>
+    <pre>cd releases/rc/v1.0.0-rc1
+sha256sum -c SHA256SUMS</pre>
+    <div class="grid">
+      <a class="card" href="../../releases/rc/v1.0.0-rc1/RELEASE-NOTES.md"><h3>1.0.0-rc1 Release Notes</h3><p>Verified toolchain, reproducible initramfs hash, and highlights.</p></a>
+      <a class="card" href="../RELEASE-GATE-1.0.md"><h3>1.0 Release Gate (GO/NO-GO)</h3><p>Honest checklist showing pending physical hardware, kernel, and GPG signing gates.</p></a>
+      <a class="card" href="../../releases/rc/v1.0.0-rc1/BUILD-MANIFEST.json"><h3>Build Manifest</h3><p>Pinned compiler, bootloader, kernel, zero crates.io deps, and ISO SHA-256.</p></a>
+      <a class="card" href="../../THIRD-PARTY-LICENSES.md"><h3>Licenses &amp; Attribution</h3><p>MIT Xeno userspace plus Linux GPL-2.0, GRUB GPL-3.0+, BusyBox, libxcrypt, fonts.</p></a>
+    </div>
+  </main>
+  <footer>Xeno OS Release Portal • Build ID <code>xeno-1.0-rc1-20261221</code> • <code>releases/stable/</code> stays empty until all Release Gate criteria pass.</footer>
+</body>
+</html>

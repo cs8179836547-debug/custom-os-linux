@@ -1,0 +1,42 @@
+{
+  "product": "Xeno OS",
+  "channel": "beta",
+  "stable": false,
+  "version": "1.5.0-beta.1",
+  "build_id": "xeno-beta-20261221-15",
+  "release_date": "2026-12-21",
+  "source_date_epoch": 1766304000,
+  "arch": "x86_64",
+  "kernel_version": "7.4.0-rc7",
+  "git_base_commit": "e23a15e",
+  "iso_file": "xeno-os-1.5.0-beta.1-x86_64.iso",
+  "iso_bytes": 37787648,
+  "iso_sha256": "dc509d270ab9e67cbbcf04a41f29fecea6ce6c907e499fb0d785baa6466e96a7",
+  "initramfs_sha256": "97439cf8d0a30883e2d4c4cfa0645bf10185ae6850173a3299b5372b3a6b4a9b",
+  "bzimage_sha256": "6adcdb051136b1c18b8bea4f9fe5f5d4678a03908d1c2ba89751db01def98b4e",
+  "toolchains": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "clang": "Ubuntu clang version 21.1.8 (6ubuntu1)",
+    "lld": "Ubuntu LLD 21.1.8 (compatible with GNU linkers)",
+    "make": "GNU Make 4.4.1",
+    "bindgen": "bindgen 0.73.2",
+    "grub_mkrescue": "grub-mkrescue (GRUB) 2.14-2ubuntu2.1",
+    "xorriso": "xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.",
+    "busybox": "BusyBox v1.37.0 (Ubuntu 1:1.37.0-7ubuntu1) multi-call binary."
+  },
+  "crates": [
+    "xeno-core",
+    "xeno-hal",
+    "xeno-ipc",
+    "xeno-pkg",
+    "xeno-installer",
+    "custom-init",
+    "xenoctl",
+    "xeno-desktop",
+    "xeno-svcd",
+    "xeno-sysbusd",
+    "xeno-sec",
+    "xeno-bugreport"
+  ]
+}

@@ -2,16 +2,22 @@ use std::path::Path;
 
 use xeno_core::sysinfo;
 
+use crate::appcenter::AppCenterState;
 use crate::apps::{
     DesktopEntryMeta, FileManagerState, load_desktop_entries, read_system_clock,
-    render_browser_info, render_console, render_security_panel, render_settings,
-    render_system_monitor,
+    render_browser_info, render_console,
 };
 use crate::gfx::Canvas;
+use crate::hw_compat_ui::{HardwareCompatState, SettingsTab};
 use crate::icons;
+use crate::installer_ui::InstallerState;
 use crate::notifications::{NotifKind, NotificationCenter};
-use crate::theme::{Theme, WallpaperKind};
+use crate::perf_ui::PerfDashboardState;
+use crate::phase7_ui;
+use crate::security_ui::SecurityCenterState;
+use crate::theme::{AccessibilityConfig, Theme, ThemeKind, WallpaperKind};
 use crate::ttf::{self, FontId};
+use xeno_hal::{Capability, HardwareSnapshot, display as hal_display, power as hal_power};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppKind {
@@ -21,6 +27,8 @@ pub enum AppKind {
     Console,
     Security,
     Browser,
+    AppCenter,
+    Installer,
 }
 
 impl AppKind {
@@ -32,6 +40,8 @@ impl AppKind {
             AppKind::Console => "Console",
             AppKind::Security => "Security Center",
             AppKind::Browser => "Browser / Net",
+            AppKind::AppCenter => "XENO App Center",
+            AppKind::Installer => "XENO Installer & Recovery",
         }
     }
 
@@ -43,6 +53,8 @@ impl AppKind {
             "terminal" | "console" => Some(AppKind::Console),
             "security" => Some(AppKind::Security),
             "browser" | "net" => Some(AppKind::Browser),
+            "appcenter" | "store" | "apps" => Some(AppKind::AppCenter),
+            "installer" | "install" | "recovery" => Some(AppKind::Installer),
             _ => None,
         }
     }
@@ -73,7 +85,7 @@ const DOCK_LABELS: [&str; DOCK_COUNT] = [
     "Monitor",
     "Security",
     "Sound",
-    "Apps",
+    "App Center",
 ];
 
 pub struct DesktopState {
@@ -81,16 +93,31 @@ pub struct DesktopState {
     pub height: i32,
     pub theme_idx: usize,
     pub wallpaper_idx: usize,
+    pub a11y: AccessibilityConfig,
     pub workspace: usize,
     pub windows: Vec<Window>,
     pub next_id: u32,
     pub launcher_open: bool,
     pub launcher_category: String,
+    pub launcher_anim: f32,
+    pub quick_settings_open: bool,
+    pub quick_anim: f32,
+    pub locked: bool,
+    pub lock_anim: f32,
+    pub session_user: String,
+    pub hal: HardwareSnapshot,
+    pub bus_connected: bool,
+    pub bus_services_ok: usize,
     pub power_modal_open: bool,
     pub exit_requested: bool,
     pub apps_meta: Vec<DesktopEntryMeta>,
     pub recent_apps: Vec<String>,
     pub file_mgr: FileManagerState,
+    pub app_center: AppCenterState,
+    pub security_ui: SecurityCenterState,
+    pub perf_ui: PerfDashboardState,
+    pub hw_compat: HardwareCompatState,
+    pub installer_ui: InstallerState,
     pub notifs: NotificationCenter,
     pub cpu_hist: Vec<f32>,
     pub disp_info: String,
@@ -100,7 +127,6 @@ pub struct DesktopState {
     pub dock_anim_idx: f32,
     pub active_sidebar: usize, // 0=Home, 1=Apps, 2=Files, 3=Browser, 4=Settings, 5=Power
     pub sidebar_anim_idx: f32,
-    pub launcher_anim: f32,
     pub notif_anim: f32,
     pub dirty: bool,
     pub bg_cache: Vec<u32>,
@@ -115,60 +141,66 @@ fn build_desktop_base_cache(width: usize, height: usize, theme: &Theme, wp: Wall
     let w = width as i32;
     let h = height as i32;
 
-    // Centered XENO Hero Wordmark & Subtitle
+    // Centered XENO Hero Wordmark & Subtitle (unified monochrome for Hyper themes, gradient for Sapphire)
     let font = ttf::atlas();
     let hero_text = "XENO";
     let hero_w = font.measure(FontId::Hero, hero_text);
     let hero_x = (w - hero_w) / 2;
     let hero_y = (h as f32 * 0.415) as i32;
-    font.draw(&mut cv, FontId::Hero, hero_x, hero_y + 1, hero_text, 0x0284c7, 65);
-    font.draw(&mut cv, FontId::Hero, hero_x, hero_y - 1, hero_text, 0x38bdf8, 45);
-    font.draw_gradient(&mut cv, FontId::Hero, hero_x, hero_y, hero_text, 0xf8fafc, 0x38bdf8, 255);
-    font.draw_centered(&mut cv, FontId::Subtitle, w / 2, hero_y + 80, "Dream  •  Create  •  Achieve", 0x93c5fd, 235);
+    if matches!(theme.kind, ThemeKind::HyperCharcoal | ThemeKind::HyperLight | ThemeKind::HighContrast) {
+        font.draw(&mut cv, FontId::Hero, hero_x, hero_y, hero_text, theme.text, 255);
+        font.draw_centered(&mut cv, FontId::Subtitle, w / 2, hero_y + 80, "OS", theme.text_muted, 225);
+    } else {
+        font.draw(&mut cv, FontId::Hero, hero_x, hero_y + 1, hero_text, 0x0284c7, 65);
+        font.draw(&mut cv, FontId::Hero, hero_x, hero_y - 1, hero_text, 0x38bdf8, 45);
+        font.draw_gradient(&mut cv, FontId::Hero, hero_x, hero_y, hero_text, 0xf8fafc, 0x38bdf8, 255);
+        font.draw_centered(&mut cv, FontId::Subtitle, w / 2, hero_y + 80, "Dream  •  Create  •  Achieve", 0x93c5fd, 235);
+    }
 
-    // Top Translucent Glass Panel shell & static left/right icons
-    cv.fill_rect_alpha_fast(0, 0, w, 40, 0x020817, 175);
+    // Top Translucent Glass Panel shell & unified `乂` logo mark
+    cv.fill_rect_alpha_fast(0, 0, w, 40, theme.panel, if theme.is_light { 222 } else if theme.kind == ThemeKind::HighContrast { 255 } else { 196 });
     for x in 0..w {
         let frac = (x as f32 / w as f32 - 0.5).abs() * 2.0;
-        let a = ((1.0 - frac.powi(2)) * 120.0 + 30.0) as u8;
-        cv.blend_px(x, 40, 0x38bdf8, a);
+        let a = ((1.0 - frac.powi(2)) * 90.0 + 24.0) as u8;
+        cv.blend_px(x, 40, theme.divider, a);
     }
-    icons::draw_xeno_logo_mark(&mut cv, 32, 20, 22);
-    cv.draw_text(FontId::Bold, 54, 11, "XENO", 0xe0f2fe);
-    icons::draw_chevron_down(&mut cv, w - 24, 21, 0xcbd5e1);
+    icons::draw_yi_brand_mark(&mut cv, 28, 20, 20, theme.text, theme.accent_alt);
+    cv.draw_text(FontId::Bold, 46, 11, "XENO OS", theme.text);
+    icons::draw_chevron_down(&mut cv, w - 24, 21, theme.text_muted);
 
     // Left Floating Glass Sidebar shell
     let sb_x = 14;
     let sb_y = 72;
     let sb_w = 78;
-    let sb_h = (h - 170).min(560);
-    cv.draw_glass_panel(sb_x, sb_y, sb_w, sb_h, 34.0, 0x051536, 148, 0x60a5fa, 0x1e3a8a);
+    let sb_h = (h - 170).min(560).max(320);
+    cv.draw_glass_panel(sb_x, sb_y, sb_w, sb_h, 34.0, theme.glass_tint, theme.glass_alpha, theme.glass_border_top, theme.glass_border_bot);
 
-    // Right Floating Glass Clock & Weather shell + static weather graphics
+    // Right Floating Glass Clock Card (weather placeholder only shown on legacy XenoSapphire theme)
     let cw_w = 236;
-    let cw_h = 196;
+    let cw_h = if theme.kind == ThemeKind::XenoSapphire { 196 } else { 118 };
     let cw_x = w - cw_w - 18;
     let cw_y = 78;
-    cv.draw_glass_panel(cw_x, cw_y, cw_w, cw_h, 22.0, 0x071a3f, 138, 0x93c5fd, 0x1d4ed8);
-    cv.fill_rect_alpha_fast(cw_x + 24, cw_y + 102, cw_w - 48, 1, 0x60a5fa, 55);
-    icons::draw_weather_sun_cloud(&mut cv, cw_x + 56, cw_y + 138);
-    cv.draw_text(FontId::Heading, cw_x + 98, cw_y + 120, "28°C", 0xf8fafc);
-    cv.draw_text(FontId::Small, cw_x + 98, cw_y + 148, "Sunny", 0xcbd5e1);
-    icons::draw_pin_icon(&mut cv, cw_x + cw_w - 76, cw_y + 174, 0x7dd3fc);
-    cv.draw_text(FontId::Small, cw_x + cw_w - 66, cw_y + 166, "Tirupati", 0x93c5fd);
+    cv.draw_glass_panel(cw_x, cw_y, cw_w, cw_h, 22.0, theme.glass_tint, theme.glass_alpha, theme.glass_border_top, theme.glass_border_bot);
+    if theme.kind == ThemeKind::XenoSapphire {
+        cv.fill_rect_alpha_fast(cw_x + 24, cw_y + 102, cw_w - 48, 1, 0x60a5fa, 55);
+        icons::draw_weather_sun_cloud(&mut cv, cw_x + 56, cw_y + 138);
+        cv.draw_text(FontId::Heading, cw_x + 98, cw_y + 120, "28°C", 0xf8fafc);
+        cv.draw_text(FontId::Small, cw_x + 98, cw_y + 148, "Sunny", 0xcbd5e1);
+        icons::draw_pin_icon(&mut cv, cw_x + cw_w - 76, cw_y + 174, 0x7dd3fc);
+        cv.draw_text(FontId::Small, cw_x + cw_w - 66, cw_y + 166, "Tirupati", 0x93c5fd);
+    }
 
-    // Bottom-Left Floating Glass Status Pill ("XENO 2.0")
-    cv.draw_glass_panel(14, h - 60, 206, 42, 21.0, 0x051536, 155, 0x38bdf8, 0x1e40af);
-    icons::draw_pulse_icon(&mut cv, 26, h - 39, 0x38bdf8);
-    cv.draw_text(FontId::Small, 86, h - 47, "XENO 2.0", 0xe0f2fe);
+    // Bottom-Left Floating Glass Status Pill (unified `乂` mark + XENO OS 1.5 beta)
+    cv.draw_glass_panel(14, h - 60, 206, 42, 21.0, theme.glass_tint, theme.glass_alpha, theme.glass_border_top, theme.glass_border_bot);
+    icons::draw_pulse_icon(&mut cv, 26, h - 39, theme.accent_alt);
+    cv.draw_text(FontId::Small, 86, h - 47, "XENO OS 1.0", theme.text);
 
-    // Bottom-Right Floating Glass Pill ("System is up to date")
+    // Bottom-Right Floating Glass Pill (Quick Settings / Status)
     let br_w = 220;
     let br_x = w - br_w - 14;
-    cv.draw_glass_panel(br_x, h - 60, br_w, 42, 21.0, 0x051536, 155, 0x38bdf8, 0x1e40af);
-    cv.fill_circle_aa(br_x + 28, h - 39, 9.0, 0x10b981, 60);
-    cv.fill_circle_aa(br_x + 28, h - 39, 4.8, 0x10b981, 255);
-    cv.draw_text(FontId::Small, br_x + 44, h - 47, "System is up to date", 0xe2e8f0);
+    cv.draw_glass_panel(br_x, h - 60, br_w, 42, 21.0, theme.glass_tint, theme.glass_alpha, theme.glass_border_top, theme.glass_border_bot);
+    cv.fill_circle_aa(br_x + 28, h - 39, 4.8, theme.success, 255);
+    cv.draw_text(FontId::Small, br_x + 44, h - 47, "Quick Settings", theme.text);
 
     cv.pixels
 }
@@ -189,16 +221,31 @@ impl DesktopState {
             height,
             theme_idx: 0,
             wallpaper_idx: 0,
+            a11y: AccessibilityConfig::load("/etc/xeno/ui.conf"),
             workspace: 0,
             windows: Vec::new(),
             next_id: 1,
             launcher_open: false,
             launcher_category: String::from("All"),
+            launcher_anim: 0.0,
+            quick_settings_open: false,
+            quick_anim: 0.0,
+            locked: false,
+            lock_anim: 0.0,
+            session_user: String::from("xeno"),
+            hal: HardwareSnapshot::probe_all(),
+            bus_connected: false,
+            bus_services_ok: 0,
             power_modal_open: false,
             exit_requested: false,
             apps_meta,
             recent_apps: vec!["Console".into(), "Files".into(), "Settings".into()],
             file_mgr: FileManagerState::new("/etc/xeno"),
+            app_center: AppCenterState::new(),
+            security_ui: SecurityCenterState::new(),
+            perf_ui: PerfDashboardState::new(),
+            hw_compat: HardwareCompatState::new(),
+            installer_ui: InstallerState::new(),
             notifs,
             cpu_hist: vec![4.0, 6.2, 5.1, 8.4, 7.0, 6.3, 9.1, 7.5, 5.8, 6.6, 8.2, 7.1],
             disp_info,
@@ -208,7 +255,6 @@ impl DesktopState {
             dock_anim_idx: 4.0,
             active_sidebar: 0,
             sidebar_anim_idx: 0.0,
-            launcher_anim: 0.0,
             notif_anim: 0.0,
             dirty: true,
             bg_cache,
@@ -237,6 +283,11 @@ impl DesktopState {
         WallpaperKind::all()[self.wallpaper_idx]
     }
 
+    pub fn refresh_hal(&mut self) {
+        self.hal = HardwareSnapshot::probe_all();
+        self.dirty = true;
+    }
+
     pub fn cycle_theme(&mut self) {
         self.theme_idx = (self.theme_idx + 1) % Theme::all_kinds().len();
         let name = self.theme().name;
@@ -251,8 +302,24 @@ impl DesktopState {
         self.ensure_bg_cache();
     }
 
-    /// Frame-rate-independent smooth spring interpolation. Returns true if still animating.
+    /// Frame-rate-independent smooth spring interpolation (snaps cleanly under reduced motion).
     pub fn tick_animations(&mut self, dt_secs: f32) -> bool {
+        if self.a11y.reduced_motion {
+            self.dock_anim_idx = self.dock_target_idx as f32;
+            self.sidebar_anim_idx = self.active_sidebar as f32;
+            self.launcher_anim = if self.launcher_open { 1.0 } else { 0.0 };
+            self.notif_anim = if self.notifs.drawer_open { 1.0 } else { 0.0 };
+            self.quick_anim = if self.quick_settings_open { 1.0 } else { 0.0 };
+            self.lock_anim = if self.locked { 1.0 } else { 0.0 };
+            for win in &mut self.windows {
+                if !win.minimized {
+                    win.open_anim = 1.0;
+                }
+            }
+            self.file_mgr.hover_anim_y = self.file_mgr.hovered.unwrap_or(self.file_mgr.selected) as f32;
+            self.notifs.tick();
+            return false;
+        }
         let dt = dt_secs.clamp(0.004, 0.05);
         let ease = 1.0 - (-18.0 * dt).exp();
         let mut animating = false;
@@ -287,6 +354,22 @@ impl DesktopState {
             animating = true;
         } else {
             self.notif_anim = n_target;
+        }
+
+        let q_target = if self.quick_settings_open { 1.0 } else { 0.0 };
+        if (q_target - self.quick_anim).abs() > 0.01 {
+            self.quick_anim += (q_target - self.quick_anim) * (1.0 - (-19.0 * dt).exp());
+            animating = true;
+        } else {
+            self.quick_anim = q_target;
+        }
+
+        let lk_target = if self.locked { 1.0 } else { 0.0 };
+        if (lk_target - self.lock_anim).abs() > 0.01 {
+            self.lock_anim += (lk_target - self.lock_anim) * (1.0 - (-18.0 * dt).exp());
+            animating = true;
+        } else {
+            self.lock_anim = lk_target;
         }
 
         // Smooth butter-soft spring pop-in for every open window
@@ -337,17 +420,24 @@ impl DesktopState {
         }
         let id = self.next_id;
         self.next_id += 1;
+        // Responsive bounds clamping so windows never overlap top bar, sidebar, or bottom dock
+        let max_w = (self.width - 124).max(320);
+        let max_h = (self.height - 158).max(220);
+        let cw = w.min(max_w).max(320);
+        let ch = h.min(max_h).max(220);
+        let cx = x.clamp(102, (self.width - cw - 16).max(102));
+        let cy = y.clamp(48, (self.height - ch - 102).max(48));
         self.windows.push(Window {
             id,
             app,
             workspace: self.workspace,
-            x,
-            y,
-            w,
-            h,
+            x: cx,
+            y: cy,
+            w: cw,
+            h: ch,
             minimized: false,
             maximized: false,
-            open_anim: 0.0,
+            open_anim: if self.a11y.reduced_motion { 1.0 } else { 0.0 },
         });
         self.dirty = true;
         let title = app.title().to_string();
@@ -412,17 +502,22 @@ impl DesktopState {
             2 => self.open_app(AppKind::Files, 150, 100, 580, 360),
             3 => self.open_app(AppKind::Browser, 220, 130, 540, 320),
             4 => self.open_app(AppKind::Console, 240, 140, 560, 320),
-            5 => self.open_app(AppKind::Settings, 200, 100, 580, 360),
-            6 => self.open_app(AppKind::Monitor, 220, 110, 560, 380),
-            7 => self.open_app(AppKind::Security, 240, 120, 560, 330),
+            5 => self.open_app(AppKind::Settings, 200, 88, 590, 428),
+            6 => {
+                self.perf_ui.refresh();
+                self.open_app(AppKind::Monitor, 200, 96, 620, 404);
+            }
+            7 => {
+                self.security_ui.refresh();
+                self.open_app(AppKind::Security, 190, 92, 650, 410);
+            }
             8 => {
-                self.open_app(AppKind::Settings, 200, 100, 580, 360);
+                self.open_app(AppKind::Settings, 200, 88, 590, 428);
                 self.notifs.push(NotifKind::Warning, "Audio", "No audio device attached");
             }
             9 => {
-                self.launcher_open = !self.launcher_open;
-                self.power_modal_open = false;
-                self.active_sidebar = if self.launcher_open { 1 } else { 0 };
+                self.app_center.refresh();
+                self.open_app(AppKind::AppCenter, 160, 74, 780, 466);
             }
             _ => {}
         }
@@ -493,6 +588,57 @@ impl DesktopState {
         let mx = self.mx;
         let my = self.my;
 
+        // Lock screen absorbs clicks except Unlock pill
+        if self.locked {
+            let cx = self.width / 2;
+            let cy = self.height / 2;
+            if mx >= cx - 96 && mx < cx + 96 && my >= cy + 92 && my < cy + 132 {
+                self.locked = false;
+            }
+            return;
+        }
+
+        // Quick Settings panel interactions
+        if self.quick_settings_open {
+            let qw = 340;
+            let qh = 360;
+            let qx = self.width - qw - 16;
+            let qy = 50;
+            if mx >= qx && mx < qx + qw && my >= qy && my < qy + qh {
+                // Action pills: Lock | Sleep | Settings
+                let ay = qy + qh - 52;
+                let aw = (qw - 56) / 3;
+                if my >= ay && my < ay + 34 {
+                    if mx < qx + 20 + aw {
+                        self.locked = true;
+                        self.quick_settings_open = false;
+                    } else if mx < qx + 20 + aw * 2 + 8 {
+                        if let Err(e) = hal_power::request_sleep("mem") {
+                            self.notifs.push(NotifKind::Warning, "Sleep", format!("{e}"));
+                        }
+                        self.quick_settings_open = false;
+                    } else {
+                        self.quick_settings_open = false;
+                        self.open_app(AppKind::Settings, 180, 88, 590, 428);
+                    }
+                    return;
+                }
+                // Brightness bar (only if real backlight is writable!)
+                let by = qy + 188;
+                if my >= by + 26 && my < by + 46 && mx >= qx + 34 && mx < qx + qw - 34 {
+                    if let Capability::Available(ref bl) = self.hal.backlight {
+                        let frac = ((mx - (qx + 34)) as f32 / (qw - 68) as f32).clamp(0.05, 1.0);
+                        match hal_display::set_backlight_percent(bl, (frac * 100.0) as u8) {
+                            Ok(_) => self.refresh_hal(),
+                            Err(e) => self.notifs.push(NotifKind::Warning, "Brightness", format!("{e}")),
+                        }
+                    }
+                }
+                return;
+            }
+            self.quick_settings_open = false;
+        }
+
         // Power modal buttons
         if self.power_modal_open {
             let pw = 340;
@@ -526,9 +672,10 @@ impl DesktopState {
             return;
         }
 
-        // Bottom-right pill -> Notification Center
+        // Bottom-right pill -> Quick Settings Control Centre
         if mx >= self.width - 234 && mx < self.width - 14 && my >= self.height - 62 && my < self.height - 18 {
-            self.notifs.drawer_open = !self.notifs.drawer_open;
+            self.quick_settings_open = !self.quick_settings_open;
+            self.notifs.drawer_open = false;
             return;
         }
 
@@ -558,7 +705,7 @@ impl DesktopState {
                 }
                 2 => self.open_app(AppKind::Files, 140, 96, 580, 360),
                 3 => self.open_app(AppKind::Browser, 210, 120, 540, 320),
-                4 => self.open_app(AppKind::Settings, 180, 96, 580, 360),
+                4 => self.open_app(AppKind::Settings, 180, 88, 590, 428),
                 5 => {
                     self.power_modal_open = true;
                     self.launcher_open = false;
@@ -641,10 +788,33 @@ impl DesktopState {
                 self.dragging = Some((win.id, mx - wx, my - wy));
             } else if resize_hit && !win.maximized {
                 self.resizing = Some((win.id, wx + ww - mx, wy + wh - my));
-            } else if win.app == AppKind::Settings && my >= wy + 106 && my < wy + 138 {
-                self.cycle_theme();
-            } else if win.app == AppKind::Settings && my >= wy + 138 && my < wy + 170 {
-                self.cycle_wallpaper();
+            } else if win.app == AppKind::Settings {
+                match self.hw_compat.handle_click(mx - (wx + 2), my - (wy + 38)) {
+                    Some("theme") => self.cycle_theme(),
+                    Some("wallpaper") => self.cycle_wallpaper(),
+                    Some("reduced_motion") => {
+                        self.a11y.reduced_motion = !self.a11y.reduced_motion;
+                        let _ = self.a11y.save("/etc/xeno/ui.conf");
+                    }
+                    Some("text_scale") => {
+                        self.a11y.cycle_text_scale();
+                        let _ = self.a11y.save("/etc/xeno/ui.conf");
+                    }
+                    Some("focus_rings") => {
+                        self.a11y.focus_rings = !self.a11y.focus_rings;
+                        let _ = self.a11y.save("/etc/xeno/ui.conf");
+                    }
+                    _ => {}
+                }
+            } else if win.app == AppKind::Monitor {
+                self.perf_ui.handle_click(mx - (wx + 2), my - (wy + 38), ww - 4, wh - 42);
+            } else if win.app == AppKind::Security {
+                self.security_ui.handle_click(mx - (wx + 2), my - (wy + 38), ww - 4, wh - 42);
+            } else if win.app == AppKind::Installer {
+                self.installer_ui.handle_click(mx - (wx + 2), my - (wy + 38), ww - 4, wh - 42);
+            } else if win.app == AppKind::AppCenter {
+                self.app_center.handle_click(mx - (wx + 2), my - (wy + 38), ww - 4, wh - 42);
+                self.apps_meta = load_desktop_entries(Path::new("/usr/share/applications"));
             } else if win.app == AppKind::Files {
                 let row_top = wy + 38 + 48 + 24;
                 if my >= row_top && my < wy + wh - 38 {
@@ -663,12 +833,29 @@ impl DesktopState {
 
     pub fn handle_key(&mut self, code: u16) {
         self.dirty = true;
+        if self.locked {
+            if code == 28 || code == 57 {
+                self.locked = false;
+            }
+            return;
+        }
         match code {
             // ESC=1, Home(H)=35
             1 => {
                 self.launcher_open = false;
+                self.quick_settings_open = false;
                 self.power_modal_open = false;
                 self.notifs.drawer_open = false;
+            }
+            // Q=16 Quick Settings, L=38 Lock Screen
+            16 => {
+                self.quick_settings_open = !self.quick_settings_open;
+                self.notifs.drawer_open = false;
+            }
+            38 => {
+                self.locked = true;
+                self.quick_settings_open = false;
+                self.launcher_open = false;
             }
             35 => self.go_home(),
             // 1..4 workspaces
@@ -685,10 +872,57 @@ impl DesktopState {
             // T=20 theme, W=17 wallpaper
             20 => self.cycle_theme(),
             17 => self.cycle_wallpaper(),
-            // App hotkeys: F=33, M=50, S=31, B=48, C=46, P=25
+            // App hotkeys: A=30, X=45, I=23, R=19, F=33, M=50, S=31, D=32, B=48, C=46, P=25
+            23 => {
+                self.installer_ui.refresh();
+                self.installer_ui.recovery_mode = false;
+                self.open_app(AppKind::Installer, 180, 86, 660, 430);
+            }
+            19 => {
+                self.installer_ui.refresh();
+                self.installer_ui.recovery_mode = true;
+                self.open_app(AppKind::Installer, 180, 86, 660, 430);
+            }
+            30 => {
+                self.app_center.refresh();
+                self.open_app(AppKind::AppCenter, 160, 74, 780, 466);
+            }
+            45 => {
+                self.security_ui.refresh();
+                self.open_app(AppKind::Security, 190, 92, 650, 410);
+            }
             33 => self.open_app(AppKind::Files, 150, 100, 580, 360),
-            50 => self.open_app(AppKind::Monitor, 220, 110, 560, 380),
-            31 => self.open_app(AppKind::Settings, 200, 100, 580, 360),
+            50 => {
+                self.perf_ui.refresh();
+                self.open_app(AppKind::Monitor, 200, 96, 620, 404);
+            }
+            31 => {
+                self.hw_compat.tab = SettingsTab::Personalization;
+                self.open_app(AppKind::Settings, 168, 72, 720, 444);
+            }
+            32 => {
+                self.hw_compat.refresh();
+                self.hw_compat.tab = SettingsTab::Compatibility;
+                self.open_app(AppKind::Settings, 168, 72, 720, 444);
+            }
+            // Tab=15 keyboard navigation, Up=103 / Down=108 inside Settings rail
+            15 => {
+                if self.windows.iter().rev().find(|w| w.workspace == self.workspace && !w.minimized).is_some_and(|w| w.app == AppKind::Settings) {
+                    self.hw_compat.step_tab(1);
+                } else {
+                    self.dock_target_idx = (self.dock_target_idx + 1) % DOCK_COUNT;
+                }
+            }
+            103 => {
+                if self.windows.iter().rev().find(|w| w.workspace == self.workspace && !w.minimized).is_some_and(|w| w.app == AppKind::Settings) {
+                    self.hw_compat.step_tab(-1);
+                }
+            }
+            108 => {
+                if self.windows.iter().rev().find(|w| w.workspace == self.workspace && !w.minimized).is_some_and(|w| w.app == AppKind::Settings) {
+                    self.hw_compat.step_tab(1);
+                }
+            }
             48 => self.open_app(AppKind::Browser, 210, 120, 540, 320),
             46 => self.open_app(AppKind::Console, 240, 140, 560, 320),
             25 => {
@@ -792,56 +1026,67 @@ impl DesktopState {
 
         let font = ttf::atlas();
 
-        // 2. Live Top-Right Status Icons & Clock
+        // 2. Live Top-Right Status Icons & Clock (theme-aware across Dark/Light/High-Contrast)
         let clk = read_system_clock();
         let date_str = format!("{}   {} {}", clk.short_date, clk.hh_mm, clk.am_pm);
         let date_w = font.measure(FontId::Regular, &date_str);
         let date_x = w - 42 - date_w;
-        cv.draw_text(FontId::Regular, date_x, 11, &date_str, 0xe2e8f0);
-        cv.fill_rect(date_x - 18, 12, 1, 18, 0x64748b, 180);
-        icons::draw_battery_icon(cv, date_x - 54, 15, 0.85, 0xe2e8f0);
-        icons::draw_bluetooth_icon(cv, date_x - 76, 20, 0xe2e8f0);
-        icons::draw_wifi_icon(cv, date_x - 104, 20, 0xe2e8f0);
+        cv.draw_text(FontId::Regular, date_x, 11, &date_str, theme.text);
+        cv.fill_rect(date_x - 18, 12, 1, 18, theme.divider, 180);
+        let bat_col = if self.hal.battery.is_available() { theme.text } else { theme.text_muted };
+        let bat_pct = match &self.hal.battery {
+            Capability::Available(b) => b.capacity_pct as f32 / 100.0,
+            _ => 0.0,
+        };
+        let bt_col = if self.hal.bluetooth.is_available() { theme.text } else { theme.text_muted };
+        let wifi_col = if self.hal.wifi.is_available() { theme.text } else { theme.text_muted };
+        if self.hal.battery.is_available() {
+            icons::draw_battery_icon(cv, date_x - 54, 15, bat_pct, bat_col);
+        } else {
+            cv.draw_text(FontId::Small, date_x - 50, 12, "AC", theme.text_muted);
+        }
+        icons::draw_bluetooth_icon(cv, date_x - 76, 20, bt_col);
+        icons::draw_wifi_icon(cv, date_x - 104, 20, wifi_col);
 
         // 3. Left Floating Glass Sidebar Icons + Smooth Gliding Active Pill
         let sb_x = 14;
         let sb_y = 72;
         let sb_w = 78;
-        let sb_h = (h - 170).min(560);
+        let sb_h = (h - 170).min(560).max(320);
         let sb_items = ["Home", "Apps", "Files", "Browser", "Settings", "Power"];
         let item_h = (sb_h - 32) / 6;
         let pill_y = sb_y + 16 + (self.sidebar_anim_idx * item_h as f32).round() as i32;
-        cv.fill_rounded_rect_aa(sb_x + 9, pill_y + 6, sb_w - 18, item_h - 12, 18.0, 0x0ea5e9, 70);
-        cv.fill_rounded_rect_aa(sb_x + 11, pill_y + 8, sb_w - 22, item_h - 16, 16.0, 0x0284c7, 175);
-        cv.stroke_rounded_rect_aa(sb_x + 11, pill_y + 8, sb_w - 22, item_h - 16, 16.0, 1.2, 0x7dd3fc, 220);
+        cv.fill_rounded_rect_aa(sb_x + 9, pill_y + 6, sb_w - 18, item_h - 12, 18.0, theme.accent, 65);
+        cv.fill_rounded_rect_aa(sb_x + 11, pill_y + 8, sb_w - 22, item_h - 16, 16.0, theme.accent, 195);
+        cv.stroke_rounded_rect_aa(sb_x + 11, pill_y + 8, sb_w - 22, item_h - 16, 16.0, 1.2, theme.focus_ring, 220);
 
         for (i, label) in sb_items.iter().enumerate() {
             let iy = sb_y + 16 + i as i32 * item_h;
             let cx = sb_x + sb_w / 2;
             let active = i == self.active_sidebar;
             let ic_y = iy + item_h / 2 - 10;
-            let col = if active { 0x38bdf8 } else { 0xcbd5e1 };
+            let col = if active { 0xffffff } else { theme.text_muted };
             match i {
-                0 => icons::draw_home_icon(cv, cx, ic_y, 26, if active { 0x7dd3fc } else { 0xe2e8f0 }),
+                0 => icons::draw_home_icon(cv, cx, ic_y, 26, if active { 0xffffff } else { theme.text }),
                 1 => icons::draw_apps_icon(cv, cx, ic_y, 24, col),
-                2 => icons::draw_folder_icon(cv, cx, ic_y, 26, 0x3b82f6, 0x93c5fd),
+                2 => icons::draw_folder_icon(cv, cx, ic_y, 26, theme.accent, theme.accent_alt),
                 3 => icons::draw_globe_icon(cv, cx, ic_y, 12.0, col),
                 4 => icons::draw_gear_icon(cv, cx, ic_y, 12.5, col),
-                _ => icons::draw_power_icon(cv, cx, ic_y, 11.5, 0xe2e8f0),
+                _ => icons::draw_power_icon(cv, cx, ic_y, 11.5, if active { 0xffffff } else { theme.text }),
             }
-            cv.draw_text_centered(FontId::Small, cx, iy + item_h / 2 + 10, label, if active { 0xffffff } else { 0xcbd5e1 });
+            cv.draw_text_centered(FontId::Small, cx, iy + item_h / 2 + 10, label, if active { 0xffffff } else { theme.text_muted });
         }
 
         // 4. Right Floating Glass Clock Live Text (card shell & weather icons already cached!)
         let cw_w = 236;
         let cw_x = w - cw_w - 18;
         let cw_y = 78;
-        cv.draw_text(FontId::Clock, cw_x + 24, cw_y + 18, &clk.hh_mm, 0xe0f2fe);
+        cv.draw_text(FontId::Clock, cw_x + 24, cw_y + 18, &clk.hh_mm, theme.text);
         let tw = font.measure(FontId::Clock, &clk.hh_mm);
-        cv.draw_text(FontId::Subtitle, cw_x + 30 + tw, cw_y + 42, &clk.am_pm, 0x93c5fd);
-        cv.draw_text(FontId::Regular, cw_x + 24, cw_y + 74, &clk.long_date, 0xe2e8f0);
+        cv.draw_text(FontId::Subtitle, cw_x + 30 + tw, cw_y + 42, &clk.am_pm, theme.accent_alt);
+        cv.draw_text(FontId::Regular, cw_x + 24, cw_y + 74, &clk.long_date, theme.text_muted);
 
-        // 6. Floating Frosted-Glass Application Windows (when opened)
+        // 6. Floating Frosted-Glass Application Windows (theme-token driven!)
         let top_active_id = self
             .windows
             .iter()
@@ -855,13 +1100,13 @@ impl DesktopState {
             let active = top_active_id == Some(win.id);
             let (wx, wy_raw, ww, wh) = self.win_rect(win);
             let op = win.open_anim.clamp(0.0, 1.0);
-            let lift = ((1.0 - op) * 18.0) as i32;
+            let lift = if self.a11y.reduced_motion { 0 } else { ((1.0 - op) * 18.0) as i32 };
             let wy = wy_raw + lift;
 
-            let border_t = if active { 0xbae6fd } else { 0x64748b };
-            let border_b = if active { 0x2563eb } else { 0x1e293b };
-            // True liquid frosted glass window with real 1/4-res backdrop blur!
-            cv.draw_frosted_glass_window(wx, wy, ww, wh, 18.0, 0x071a3e, 146, border_t, border_b, op);
+            let border_t = if active { theme.glass_border_top } else { theme.card_border };
+            let border_b = if active { theme.accent } else { theme.divider };
+            let win_alpha = if theme.is_light { 226 } else if theme.kind == ThemeKind::HighContrast { 246 } else { 186 };
+            cv.draw_frosted_glass_window(wx, wy, ww, wh, 18.0, theme.window_tint, win_alpha, border_t, border_b, op);
 
             // Translucent frosted glass titlebar
             cv.fill_rounded_rect_aa(
@@ -870,12 +1115,12 @@ impl DesktopState {
                 ww - 4,
                 34,
                 16.0,
-                if active { 0x0d2b5c } else { 0x081a38 },
-                (118.0 * op) as u8,
+                theme.titlebar_tint,
+                ((if theme.is_light { 215.0 } else { 165.0 }) * op) as u8,
             );
-            cv.fill_rect_alpha_fast(wx + 12, wy + 36, ww - 24, 1, 0x7dd3fc, (65.0 * op) as u8);
-            cv.draw_text(FontId::Bold, wx + 20, wy + 10, win.app.title(), if active { 0xf0f9ff } else { theme.text_muted });
-            // Crisp glowing window controls (min / max / close)
+            cv.fill_rect_alpha_fast(wx + 12, wy + 36, ww - 24, 1, theme.divider, (95.0 * op) as u8);
+            cv.draw_text(FontId::Bold, wx + 20, wy + 10, win.app.title(), if active { theme.text } else { theme.text_muted });
+            // Crisp window controls (min / max / close)
             cv.fill_circle_aa(wx + ww - 68, wy + 19, 6.2, theme.warning, (240.0 * op) as u8);
             cv.fill_circle_aa(wx + ww - 45, wy + 19, 6.2, theme.success, (240.0 * op) as u8);
             cv.fill_circle_aa(wx + ww - 22, wy + 19, 6.2, theme.danger, (240.0 * op) as u8);
@@ -886,18 +1131,35 @@ impl DesktopState {
             let ch = wh - 42;
             match win.app {
                 AppKind::Files => self.file_mgr.render(cv, &theme, cx, cy, cw, ch, op),
-                AppKind::Monitor => render_system_monitor(cv, &theme, cx, cy, cw, ch, &self.cpu_hist),
-                AppKind::Settings => render_settings(cv, &theme, self.wallpaper(), &self.disp_info, cx, cy, cw, ch),
+                AppKind::Monitor => self.perf_ui.render(cv, &theme, &self.hal, &self.cpu_hist, cx, cy, cw, ch, op),
+                AppKind::Settings => self.hw_compat.render(
+                    cv,
+                    &theme,
+                    &self.hal,
+                    self.wallpaper(),
+                    &self.disp_info,
+                    &self.a11y,
+                    self.bus_connected,
+                    self.bus_services_ok,
+                    &self.session_user,
+                    cx,
+                    cy,
+                    cw,
+                    ch,
+                    op,
+                ),
                 AppKind::Console => render_console(cv, &theme, cx, cy, cw, ch),
-                AppKind::Security => render_security_panel(cv, &theme, cx, cy, cw, ch),
+                AppKind::Security => self.security_ui.render(cv, &theme, cx, cy, cw, ch, op),
                 AppKind::Browser => render_browser_info(cv, &theme, cx, cy, cw, ch),
+                AppKind::AppCenter => self.app_center.render(cv, &theme, cx, cy, cw, ch, op),
+                AppKind::Installer => self.installer_ui.render(cv, &theme, cx, cy, cw, ch, op),
             }
         }
 
-        // 7. Bottom-Center Floating Glass Curved Dock (left/right pills already baked in cache!)
+        // 7. Bottom-Center Floating Glass Curved Dock (theme-token driven!)
         let (dock_x, base_y, dock_w, base_h, step) = self.dock_geometry();
         let peak_x = self.dock_slot_x(self.dock_anim_idx);
-        cv.draw_curved_dock(dock_x, base_y, dock_w, base_h, peak_x, 22.0, 0x061430, 0x60a5fa);
+        cv.draw_curved_dock(dock_x, base_y, dock_w, base_h, peak_x, 22.0, theme.glass_tint, theme.glass_border_top);
 
         for i in 0..DOCK_COUNT {
             let ix = self.dock_slot_x(i as f32) as i32;
@@ -908,6 +1170,9 @@ impl DesktopState {
             let lift = (boost * 16.0) as i32;
             let iy = base_y + base_h / 2 - lift;
             self.draw_dock_icon_badge(cv, i, ix, iy, r);
+            if i == self.dock_target_idx && self.a11y.focus_rings {
+                cv.stroke_circle_aa(ix, iy, r + 2.5, 1.5, theme.focus_ring, 200);
+            }
 
             // Subtle running indicator dot underneath open app icons
             let app_opt = match i {
@@ -917,12 +1182,13 @@ impl DesktopState {
                 5 => Some(AppKind::Settings),
                 6 => Some(AppKind::Monitor),
                 7 => Some(AppKind::Security),
+                9 => Some(AppKind::AppCenter),
                 _ => None,
             };
             if let Some(app) = app_opt
                 && self.windows.iter().any(|win| win.app == app && win.workspace == self.workspace && !win.minimized)
             {
-                cv.fill_circle_aa(ix, base_y + base_h - 6, 2.5, 0x38bdf8, 255);
+                cv.fill_circle_aa(ix, base_y + base_h - 6, 2.5, theme.accent_alt, 255);
             }
         }
 
@@ -931,40 +1197,40 @@ impl DesktopState {
         let tip_w = font.measure(FontId::Bold, tip) + 26;
         let tip_x = (peak_x as i32 - tip_w / 2).clamp(dock_x, dock_x + dock_w - tip_w);
         let tip_y = base_y - 54;
-        cv.draw_glass_panel(tip_x, tip_y, tip_w, 28, 10.0, 0x051026, 225, 0x60a5fa, 0x1d4ed8);
-        cv.draw_text_centered(FontId::Bold, tip_x + tip_w / 2, tip_y + 5, tip, 0xf1f5f9);
+        cv.draw_glass_panel(tip_x, tip_y, tip_w, 28, 10.0, theme.panel, 232, theme.glass_border_top, theme.card_border);
+        cv.draw_text_centered(FontId::Bold, tip_x + tip_w / 2, tip_y + 5, tip, theme.text);
         let _ = step;
 
         // 9. Notification Center Drawer (smooth slide-in from right edge)
         if self.notif_anim > 0.02 {
             let slide = ((1.0 - self.notif_anim) * 320.0) as i32;
             let dx = w - 310 + slide;
-            cv.draw_glass_panel(dx, 50, 294, 240, 18.0, 0x061533, 236, 0x60a5fa, 0x1e3a8a);
-            cv.draw_text(FontId::Bold, dx + 20, 64, "Notifications", 0xe0f2fe);
+            cv.draw_glass_panel(dx, 50, 294, 240, 18.0, theme.panel, 236, theme.glass_border_top, theme.card_border);
+            cv.draw_text(FontId::Bold, dx + 20, 64, "Notifications", theme.text);
             let mut ny = 94;
             for n in self.notifs.history.iter().take(4) {
                 let col = match n.kind {
-                    NotifKind::System => 0x38bdf8,
+                    NotifKind::System => theme.accent_alt,
                     NotifKind::Service => theme.success,
                     NotifKind::Warning => theme.warning,
-                    NotifKind::App => 0x818cf8,
+                    NotifKind::App => theme.accent,
                 };
-                cv.fill_rounded_rect_aa(dx + 14, ny, 266, 40, 10.0, 0x0a1c3f, 200);
+                cv.fill_rounded_rect_aa(dx + 14, ny, 266, 40, 10.0, theme.card_bg, 210);
                 cv.draw_text(FontId::Small, dx + 24, ny + 5, &format!("[{}] {}", n.kind.label(), n.title), col);
                 cv.draw_text(FontId::Small, dx + 24, ny + 21, &n.body, theme.text_muted);
                 ny += 46;
             }
         }
 
-        // 10. Super / Windows Key Application Launcher Modal (smooth lift-in)
+        // 10. Super / Windows Key Application Launcher Modal (theme-aware + fallback icons!)
         if self.launcher_anim > 0.02 {
-            let lw = 640;
-            let lh = 390;
+            let lw = 640.min(w - 140);
+            let lh = 390.min(h - 180);
             let lx = (w - lw) / 2;
-            let lift = ((1.0 - self.launcher_anim) * 28.0) as i32;
+            let lift = if self.a11y.reduced_motion { 0 } else { ((1.0 - self.launcher_anim) * 28.0) as i32 };
             let ly = (h - lh) / 2 - 12 + lift;
-            cv.draw_frosted_glass_window(lx, ly, lw, lh, 24.0, 0x071a3e, 146, 0xbae6fd, 0x2563eb, self.launcher_anim);
-            cv.draw_text(FontId::Heading, lx + 28, ly + 20, "XENO Applications", 0xf0f9ff);
+            cv.draw_frosted_glass_window(lx, ly, lw, lh, 24.0, theme.window_tint, if theme.is_light { 232 } else { 196 }, theme.glass_border_top, theme.accent, self.launcher_anim);
+            cv.draw_text(FontId::Heading, lx + 28, ly + 20, "XENO Applications", theme.text);
             let cats = ["All", "System", "Security", "Monitor", "Utils"];
             for (i, cat) in cats.iter().enumerate() {
                 let cx = lx + 28 + i as i32 * 116;
@@ -977,15 +1243,20 @@ impl DesktopState {
                     104,
                     30,
                     15.0,
-                    if active { 0x0ea5e9 } else { 0x0c244f },
-                    if active { (210.0 * self.launcher_anim) as u8 } else { (112.0 * self.launcher_anim) as u8 },
+                    if active { theme.accent } else { theme.card_bg },
+                    if active { (225.0 * self.launcher_anim) as u8 } else { (190.0 * self.launcher_anim) as u8 },
                 );
-                if active {
-                    cv.stroke_rounded_rect_aa(cx, ly + 62, 104, 30, 15.0, 1.2, 0xbae6fd, (215.0 * self.launcher_anim) as u8);
-                } else {
-                    cv.stroke_rounded_rect_aa(cx, ly + 62, 104, 30, 15.0, 1.0, 0x93c5fd, (75.0 * self.launcher_anim) as u8);
-                }
-                cv.draw_text_centered(FontId::Small, cx + 52, ly + 69, cat, if active { 0xffffff } else { 0xe2e8f0 });
+                cv.stroke_rounded_rect_aa(
+                    cx,
+                    ly + 62,
+                    104,
+                    30,
+                    15.0,
+                    1.1,
+                    if active { theme.focus_ring } else { theme.card_border },
+                    (195.0 * self.launcher_anim) as u8,
+                );
+                cv.draw_text_centered(FontId::Small, cx + 52, ly + 69, cat, if active { 0xffffff } else { theme.text });
             }
             let apps = self.filtered_apps();
             for (i, app) in apps.iter().take(6).enumerate() {
@@ -993,24 +1264,27 @@ impl DesktopState {
                 let row = (i / 3) as i32;
                 let ax = lx + 28 + col * 198;
                 let ay = ly + 114 + row * 108;
-                cv.fill_rounded_rect_aa(ax, ay, 186, 96, 16.0, 0x0c244f, (108.0 * self.launcher_anim) as u8);
-                cv.stroke_rounded_rect_aa(ax, ay, 186, 96, 16.0, 1.0, 0x93c5fd, (120.0 * self.launcher_anim) as u8);
-                let badge_idx = match app.id.as_str() {
-                    "files" => 2,
-                    "browser" => 3,
-                    "terminal" | "console" => 4,
-                    "settings" => 5,
-                    "monitor" => 6,
-                    "security" => 7,
-                    _ => 9,
-                };
-                self.draw_dock_icon_badge(cv, badge_idx, ax + 93, ay + 34, 21.0);
-                cv.draw_text_centered(FontId::Bold, ax + 93, ay + 62, &app.name, 0xf1f5f9);
-                let tag = if app.favorite { format!("★ {}", app.category) } else { app.category.clone() };
-                cv.draw_text_centered(FontId::Small, ax + 93, ay + 78, &tag.replace('★', "•"), 0x93c5fd);
+                cv.fill_rounded_rect_aa(ax, ay, 186, 96, 16.0, theme.card_bg, (195.0 * self.launcher_anim) as u8);
+                cv.stroke_rounded_rect_aa(ax, ay, 186, 96, 16.0, 1.0, theme.card_border, (150.0 * self.launcher_anim) as u8);
+                match app.id.as_str() {
+                    "files" => self.draw_dock_icon_badge(cv, 2, ax + 93, ay + 34, 21.0),
+                    "browser" => self.draw_dock_icon_badge(cv, 3, ax + 93, ay + 34, 21.0),
+                    "terminal" | "console" => self.draw_dock_icon_badge(cv, 4, ax + 93, ay + 34, 21.0),
+                    "settings" => self.draw_dock_icon_badge(cv, 5, ax + 93, ay + 34, 21.0),
+                    "monitor" => self.draw_dock_icon_badge(cv, 6, ax + 93, ay + 34, 21.0),
+                    "security" => self.draw_dock_icon_badge(cv, 7, ax + 93, ay + 34, 21.0),
+                    "appcenter" | "store" => self.draw_dock_icon_badge(cv, 9, ax + 93, ay + 34, 21.0),
+                    _ => {
+                        let ch = app.name.chars().next().unwrap_or('X');
+                        icons::draw_fallback_app_icon(cv, ax + 93, ay + 34, 21.0, ch, theme.accent, 0xffffff);
+                    }
+                }
+                cv.draw_text_centered(FontId::Bold, ax + 93, ay + 62, &app.name, theme.text);
+                let tag = if app.favorite { format!("• {}", app.category) } else { app.category.clone() };
+                cv.draw_text_centered(FontId::Small, ax + 93, ay + 78, &tag, theme.accent_alt);
             }
             let recent = format!("Recent: {}   •   Press Super / Space / Esc to close", self.recent_apps.join(", "));
-            cv.draw_text(FontId::Small, lx + 28, ly + lh - 32, &recent, 0x7dd3fc);
+            cv.draw_text(FontId::Small, lx + 28, ly + lh - 32, &recent, theme.text_muted);
         }
 
         // 12. Power / Session Modal
@@ -1019,17 +1293,37 @@ impl DesktopState {
             let ph = 180;
             let px = (w - pw) / 2;
             let py = (h - ph) / 2;
-            cv.draw_glass_panel(px, py, pw, ph, 22.0, 0x061533, 240, 0x60a5fa, 0x1e3a8a);
-            cv.draw_text_centered(FontId::Heading, px + pw / 2, py + 24, "XENO Session", 0xe0f2fe);
-            cv.fill_rounded_rect_aa(px + 24, py + 76, 138, 38, 12.0, 0xef4444, 210);
+            cv.draw_glass_panel(px, py, pw, ph, 22.0, theme.panel, 240, theme.glass_border_top, theme.card_border);
+            cv.draw_text_centered(FontId::Heading, px + pw / 2, py + 24, "XENO Session", theme.text);
+            cv.fill_rounded_rect_aa(px + 24, py + 76, 138, 38, 12.0, theme.danger, 225);
             cv.draw_text_centered(FontId::Bold, px + 93, py + 87, "Exit Desktop", 0xffffff);
-            cv.fill_rounded_rect_aa(px + 178, py + 76, 138, 38, 12.0, 0x1e3a8a, 220);
-            cv.draw_text_centered(FontId::Bold, px + 247, py + 87, "Cancel", 0xe0f2fe);
-            cv.draw_text_centered(FontId::Small, px + pw / 2, py + 136, "Host OS & kernel remain untouched", 0x94a3b8);
+            cv.fill_rounded_rect_aa(px + 178, py + 76, 138, 38, 12.0, theme.card_bg, 225);
+            cv.draw_text_centered(FontId::Bold, px + 247, py + 87, "Cancel", theme.text);
+            cv.draw_text_centered(FontId::Small, px + pw / 2, py + 136, "Host OS & kernel remain untouched", theme.text_muted);
         }
 
+        // 13. Phase 7 Quick Settings Control Centre (real xeno-hal state)
+        let qw = 340;
+        let qh = 360;
+        let qslide = ((1.0 - self.quick_anim) * 360.0) as i32;
+        phase7_ui::render_quick_settings(
+            cv,
+            &theme,
+            &self.hal,
+            self.bus_connected,
+            self.bus_services_ok,
+            w - qw - 16 + qslide,
+            50,
+            qw,
+            qh,
+            self.quick_anim,
+        );
+
+        // 14. Phase 7 Lock Screen Overlay
+        phase7_ui::render_lock_screen(cv, &theme, &clk, &self.session_user, self.lock_anim);
+
         let _ = sysinfo::read_sysinfo;
-        cv.draw_cursor(self.mx, self.my, 0x38bdf8);
+        cv.draw_cursor(self.mx, self.my, theme.accent_alt);
     }
 }
 
@@ -1046,9 +1340,20 @@ mod tests {
         assert_eq!(st.dock_target_idx, 4); // Center Console icon highlighted
 
         st.cycle_theme();
-        assert_eq!(st.theme().kind, ThemeKind::XenoCyan);
+        assert_eq!(st.theme().kind, ThemeKind::HyperLight);
+        st.cycle_theme();
+        assert_eq!(st.theme().kind, ThemeKind::HighContrast);
+        st.cycle_theme();
+        assert_eq!(st.theme().kind, ThemeKind::XenoSapphire);
         st.cycle_wallpaper();
-        assert_eq!(st.wallpaper(), WallpaperKind::DeepNebula);
+        assert_eq!(st.wallpaper(), WallpaperKind::XenoSilkWave);
+        st.handle_key(16); // Q toggles Quick Settings
+        assert!(st.quick_settings_open);
+        st.handle_key(38); // L locks session
+        assert!(st.locked);
+        assert!(!st.quick_settings_open);
+        st.handle_key(28); // Enter unlocks
+        assert!(!st.locked);
         st.switch_workspace(2);
         assert_eq!(st.workspace, 2);
         st.open_app(AppKind::Security, 180, 120, 520, 320);
@@ -1056,6 +1361,23 @@ mod tests {
         st.go_home();
         assert!(st.windows[0].minimized);
         assert_eq!(st.active_sidebar, 0);
+    }
+
+    #[test]
+    fn responsive_layout_and_reduced_motion_across_resolutions() {
+        for (w, h) in [(1024, 768), (1366, 768), (1920, 1080), (2560, 1440), (3840, 2160)] {
+            let mut st = DesktopState::new(w, h, format!("{w}x{h}"));
+            st.a11y.reduced_motion = true;
+            st.open_app(AppKind::Settings, 168, 72, 720, 444);
+            assert!(!st.tick_animations(0.016));
+            let win = &st.windows[0];
+            assert!(win.x >= 102 && win.y >= 48);
+            assert!(win.x + win.w <= w - 16);
+            assert!(win.y + win.h <= h - 102);
+            let (dx, dy, dw, dh, _) = st.dock_geometry();
+            assert!(dx >= 0 && dx + dw <= w);
+            assert!(dy + dh <= h);
+        }
     }
 
     #[test]

@@ -1,9 +1,16 @@
+mod appcenter;
 mod apps;
+mod bus_client;
 mod drm;
 mod gfx;
+mod hw_compat_ui;
 mod icons;
 mod input;
+mod installer_ui;
 mod notifications;
+mod perf_ui;
+mod phase7_ui;
+mod security_ui;
 mod splash;
 mod theme;
 mod ttf;
@@ -15,25 +22,10 @@ use std::time::{Duration, Instant};
 
 use drm::DrmDisplay;
 use gfx::Canvas;
+use hw_compat_ui::SettingsTab;
 use input::{DesktopEvent, EvdevReader};
 use splash::BootSplash;
 use wm::{AppKind, DesktopState};
-
-fn read_cpu_times() -> Option<(u64, u64)> {
-    let raw = std::fs::read_to_string("/proc/stat").ok()?;
-    let line = raw.lines().find(|l| l.starts_with("cpu "))?;
-    let mut vals = line.split_whitespace().skip(1).filter_map(|s| s.parse::<u64>().ok());
-    let user = vals.next()?;
-    let nice = vals.next()?;
-    let system = vals.next()?;
-    let idle = vals.next()?;
-    let iowait = vals.next().unwrap_or(0);
-    let irq = vals.next().unwrap_or(0);
-    let softirq = vals.next().unwrap_or(0);
-    let steal = vals.next().unwrap_or(0);
-    let total = user + nice + system + idle + iowait + irq + softirq + steal;
-    Some((idle + iowait, total))
-}
 
 fn run_autotest(dump_ppm: Option<&str>) -> i32 {
     let mut state = DesktopState::new(1280, 800, "1280x800 (DRM/KMS virtio-gpu)".into());
@@ -96,7 +88,9 @@ fn main() {
     }
     if let Some(path) = args.windows(2).find(|w| w[0] == "--splash-preview").map(|w| w[1].as_str()) {
         let mut s = BootSplash::new(true);
-        s.tick(0.5);
+        for _ in 0..55 {
+            s.tick(0.04);
+        }
         let mut cv = Canvas::new(1280, 800);
         s.render(&mut cv);
         if let Err(e) = cv.save_ppm(path) {
@@ -104,6 +98,74 @@ fn main() {
             std::process::exit(1);
         }
         println!("saved splash preview {path}");
+        return;
+    }
+    if let Some(dir) = args.windows(2).find(|w| w[0] == "--splash-seq").map(|w| w[1].as_str()) {
+        let _ = std::fs::create_dir_all(dir);
+        let mut cv = Canvas::new(1280, 800);
+        for (idx, steps) in [7usize, 20, 35, 53].iter().enumerate() {
+            let mut s = BootSplash::new(true);
+            for _ in 0..*steps {
+                s.tick(0.04);
+            }
+            s.render(&mut cv);
+            let out = format!("{dir}/splash_step_{idx}.ppm");
+            if let Err(e) = cv.save_ppm(&out) {
+                eprintln!("[xeno-desktop] splash seq error: {e}");
+                std::process::exit(1);
+            }
+            println!(
+                "saved {out} elapsed={:.2}s connect={:.2}",
+                s.elapsed, s.connect_progress
+            );
+        }
+        return;
+    }
+
+    if let Some(dir) = args.windows(2).find(|w| w[0] == "--multi-res-test").map(|w| w[1].as_str()) {
+        let _ = std::fs::create_dir_all(dir);
+        for (rw, rh) in [(1366usize, 768usize), (1920, 1080), (2560, 1440), (3840, 2160)] {
+            let mut st = DesktopState::new(rw as i32, rh as i32, format!("{rw}x{rh} (Scale 100%)"));
+            st.a11y.reduced_motion = true;
+            st.open_app(AppKind::Settings, 168, 72, 720, 444);
+            st.hw_compat.tab = SettingsTab::About;
+            let mut cv = Canvas::new(rw, rh);
+            let t0 = Instant::now();
+            st.render(&mut cv);
+            let ms = t0.elapsed().as_secs_f64() * 1000.0;
+            let out = format!("{dir}/res_{rw}x{rh}.ppm");
+            if let Err(e) = cv.save_ppm(&out) {
+                eprintln!("[xeno-desktop] multi-res save error: {e}");
+                std::process::exit(1);
+            }
+            println!("MULTI_RES={rw}x{rh} RENDER_MS={ms:.2} SAVED={out}");
+        }
+        return;
+    }
+
+    if let Some(dir) = args.windows(2).find(|w| w[0] == "--theme-showcase").map(|w| w[1].as_str()) {
+        let _ = std::fs::create_dir_all(dir);
+        let cases = [
+            ("dark_about", 0usize, SettingsTab::About),
+            ("light_personalization", 1usize, SettingsTab::Personalization),
+            ("highcontrast_compat", 2usize, SettingsTab::Compatibility),
+        ];
+        for (name, tidx, tab) in cases {
+            let mut st = DesktopState::new(1280, 800, "1280x800 (DRM/KMS)".into());
+            st.theme_idx = tidx;
+            st.ensure_bg_cache();
+            st.a11y.reduced_motion = true;
+            st.hw_compat.tab = tab;
+            st.open_app(AppKind::Settings, 168, 72, 720, 444);
+            let mut cv = Canvas::new(1280, 800);
+            st.render(&mut cv);
+            let out = format!("{dir}/theme_{name}.ppm");
+            if let Err(e) = cv.save_ppm(&out) {
+                eprintln!("[xeno-desktop] theme showcase error: {e}");
+                std::process::exit(1);
+            }
+            println!("THEME_SHOT={name} SAVED={out}");
+        }
         return;
     }
 
@@ -178,6 +240,7 @@ fn main() {
     let splash_enabled = !args.iter().any(|a| a == "--no-splash");
     let mut splash = BootSplash::new(splash_enabled);
     let mut splash_logged_done = !splash_enabled;
+    let bus = bus_client::AsyncBusClient::spawn();
     if splash_enabled {
         println!("[xeno-desktop] splash started (charcoal minimal, drm={})", disp.info());
     }
@@ -189,8 +252,9 @@ fn main() {
     let start = Instant::now();
     let mut last_frame = Instant::now();
     let mut last_sample = Instant::now();
+    let mut last_hal = Instant::now();
     let mut last_minute = apps::read_system_clock().hh_mm;
-    let mut prev_cpu = read_cpu_times();
+    let mut prev_cpu = xeno_hal::compute::read_cpu_times();
     let frame_budget = Duration::from_millis(16); // ~60 FPS target
 
     loop {
@@ -210,19 +274,17 @@ fn main() {
             if added > 0 {
                 println!("[xeno-desktop] hotplugged {added} evdev input device(s) (total={})", ev.device_count());
             }
-            if let (Some((p_idle, p_tot)), Some((c_idle, c_tot))) = (prev_cpu, read_cpu_times()) {
-                let dt_cpu = c_tot.saturating_sub(p_tot);
-                let di_cpu = c_idle.saturating_sub(p_idle);
-                let pct = if dt_cpu > 0 {
-                    ((dt_cpu.saturating_sub(di_cpu)) as f32 / dt_cpu as f32) * 100.0
-                } else {
-                    0.0
-                };
-                state.push_cpu_sample(pct.clamp(0.0, 100.0));
-                prev_cpu = Some((c_idle, c_tot));
+            if let (Some(prev), Some(cur)) = (prev_cpu, xeno_hal::compute::read_cpu_times()) {
+                let pct = xeno_hal::compute::cpu_delta_percent(prev, cur);
+                state.push_cpu_sample(pct);
+                prev_cpu = Some(cur);
                 if state.windows.iter().any(|win| win.app == AppKind::Monitor && !win.minimized) {
                     state.dirty = true;
                 }
+            }
+            if last_hal.elapsed() >= Duration::from_secs(3) {
+                state.refresh_hal();
+                last_hal = Instant::now();
             }
             let cur_min = apps::read_system_clock().hh_mm;
             if cur_min != last_minute {
@@ -231,7 +293,22 @@ fn main() {
             }
             last_sample = Instant::now();
         }
+        if let Some(bs) = bus.try_recv() {
+            if bs.connected != state.bus_connected || bs.services_ok != state.bus_services_ok {
+                println!(
+                    "[xeno-desktop] sysbus connected={} services={}/12",
+                    bs.connected, bs.services_ok
+                );
+            }
+            state.bus_connected = bs.connected;
+            state.bus_services_ok = bs.services_ok;
+            state.dirty = true;
+        }
+        let was_locked = state.locked;
         let splash_anim = splash.tick(dt);
+        if state.locked != was_locked {
+            bus.send_async("session", if state.locked { "lock" } else { "unlock" }, "");
+        }
         if !splash_logged_done && !splash.is_active() {
             println!(
                 "[xeno-desktop] splash transitioned -> desktop active in {}ms (services={})",

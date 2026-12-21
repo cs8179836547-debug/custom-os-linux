@@ -27,7 +27,6 @@ struct Glyph {
 }
 
 struct FontFace {
-    line_height: u16,
     ascent: u16,
     glyphs: HashMap<u32, Glyph>,
 }
@@ -65,7 +64,7 @@ pub fn atlas() -> &'static FontAtlas {
         let mut faces = Vec::with_capacity(num_fonts);
         for _ in 0..num_fonts {
             let _size = read_u16(b, &mut i);
-            let line_height = read_u16(b, &mut i);
+            let _line_height = read_u16(b, &mut i);
             let ascent = read_u16(b, &mut i);
             let count = read_u16(b, &mut i) as usize;
             let mut glyphs = HashMap::with_capacity(count);
@@ -92,7 +91,6 @@ pub fn atlas() -> &'static FontAtlas {
                 );
             }
             faces.push(FontFace {
-                line_height,
                 ascent,
                 glyphs,
             });
@@ -102,10 +100,6 @@ pub fn atlas() -> &'static FontAtlas {
 }
 
 impl FontAtlas {
-    pub fn line_height(&self, id: FontId) -> i32 {
-        self.faces[id as usize].line_height as i32
-    }
-
     pub fn measure(&self, id: FontId, text: &str) -> i32 {
         let face = &self.faces[id as usize];
         let mut w = 0i32;

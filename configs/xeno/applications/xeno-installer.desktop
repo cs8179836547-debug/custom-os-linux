@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install XENO OS
+Comment=Safely install or recover Xeno OS
+Exec=/usr/bin/xeno-installer check
+Categories=System;
+X-Xeno-Id=installer
+X-Xeno-Favorite=true

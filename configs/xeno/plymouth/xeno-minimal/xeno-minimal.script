@@ -1,6 +1,7 @@
 # XENO OS Minimal Plymouth Script Theme (charcoal #121214, soft white #f4f4f5, muted grey #71717a)
+# Emblem: `乂` — two sweeping curved halves gliding inward to connect slowly during boot loading.
 # Note: Staged for future systemd/dynamic Ubuntu-base builds.
-# Current static-pie initramfs renders the identical splash directly via xeno-desktop on DRM/KMS.
+# Current static-pie initramfs renders the identical animated splash directly via xeno-desktop on DRM/KMS.
 
 Window.SetBackgroundTopColor(0.071, 0.071, 0.078);
 Window.SetBackgroundBottomColor(0.071, 0.071, 0.078);

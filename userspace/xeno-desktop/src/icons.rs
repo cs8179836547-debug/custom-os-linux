@@ -1,31 +1,45 @@
 use crate::gfx::Canvas;
 
-pub fn draw_xeno_logo_mark(cv: &mut Canvas, cx: i32, cy: i32, size: i32) {
-    let h = size as f32 / 2.0;
-    let thick = (size as f32 * 0.23).max(2.0);
-    for dy in -(size / 2 + 2)..=(size / 2 + 2) {
-        for dx in -(size / 2 + 2)..=(size / 2 + 2) {
-            let fx = dx as f32;
-            let fy = dy as f32;
-            if fx.abs() > h + 1.0 || fy.abs() > h + 1.0 {
-                continue;
-            }
-            // Two diagonal ribbons forming a sleek glowing X
-            let d1 = (fx - fy).abs() * 0.7071;
-            let d2 = (fx + fy).abs() * 0.7071;
-            let a1 = ((thick - d1 + 0.8) / 1.6).clamp(0.0, 1.0);
-            let a2 = ((thick - d2 + 0.8) / 1.6).clamp(0.0, 1.0);
-            let a = a1.max(a2);
-            if a > 0.01 {
-                let col = if a1 >= a2 {
-                    Canvas::lerp_color(0x1d4ed8, 0x38bdf8, (fx + h) / (2.0 * h))
-                } else {
-                    Canvas::lerp_color(0x0ea5e9, 0xe0f2fe, (h - fy) / (2.0 * h))
-                };
-                cv.blend_px(cx + dx, cy + dy, col, (a * 255.0) as u8);
-            }
+/// Unified `乂` emblem shared across Boot Splash, Top Bar, Lock Screen, and About XENO OS.
+pub fn draw_yi_brand_mark(cv: &mut Canvas, cx: i32, cy: i32, size: i32, col_left: u32, col_right: u32) {
+    let half = size as f32 * 0.5;
+    let thick = (size as f32 * 0.115).max(1.2);
+    let steps = 16usize;
+    let eval = |p0: (f32, f32), p1: (f32, f32), p2: (f32, f32), t: f32| -> (f32, f32) {
+        let u = 1.0 - t;
+        (
+            u * u * p0.0 + 2.0 * u * t * p1.0 + t * t * p2.0,
+            u * u * p0.1 + 2.0 * u * t * p1.1 + t * t * p2.1,
+        )
+    };
+    let draw_curve = |cv: &mut Canvas, p0: (f32, f32), p1: (f32, f32), p2: (f32, f32), col: u32| {
+        for i in 0..steps {
+            let t0 = i as f32 / steps as f32;
+            let t1 = (i + 1) as f32 / steps as f32;
+            let a = eval(p0, p1, p2, t0);
+            let b = eval(p0, p1, p2, t1);
+            let taper = 0.65 + 0.45 * (((t0 + t1) * 0.5) * std::f32::consts::PI).sin();
+            cv.draw_line_aa(
+                cx + (a.0 * half).round() as i32,
+                cy + (a.1 * half).round() as i32,
+                cx + (b.0 * half).round() as i32,
+                cy + (b.1 * half).round() as i32,
+                thick * taper,
+                col,
+                250,
+            );
         }
-    }
+    };
+    draw_curve(cv, (-0.58, -0.66), (-0.16, 0.14), (0.86, 0.78), col_left);
+    draw_curve(cv, (0.58, -0.78), (0.24, 0.14), (-0.82, 0.74), col_right);
+}
+
+/// Graceful fallback badge for missing or unknown `.desktop` application icons.
+pub fn draw_fallback_app_icon(cv: &mut Canvas, cx: i32, cy: i32, r: f32, letter: char, bg: u32, fg: u32) {
+    cv.fill_circle_aa(cx, cy, r, bg, 235);
+    cv.stroke_circle_aa(cx, cy, r, 1.1, fg, 130);
+    let label = letter.to_ascii_uppercase().to_string();
+    cv.draw_text_centered(crate::ttf::FontId::Bold, cx, cy - 8, &label, fg);
 }
 
 pub fn draw_home_icon(cv: &mut Canvas, cx: i32, cy: i32, s: i32, col: u32) {
